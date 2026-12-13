@@ -310,6 +310,17 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 @media(prefers-reduced-motion: reduce) {
   .game[data-screen="play"] .stage::before { transition: none; }
 }
+
+.stage-controls { display: flex; flex: none; align-items: center; gap: 7px; pointer-events: auto; }
+.appearance-action {
+  padding: 6px 13px; min-height: 41px; white-space: nowrap; border-radius: 20px;
+  border: 1px solid #fffdeacd; background: #fff4d9; color: #293f34; font-weight: 720;
+  font-size: .875rem; box-shadow: 0 3px 10px #314f3620;
+}
+.appearance-action:hover { background: #f4d992; }
+.stage-label { min-width: 0; }
+.create-actions { margin: 0 0 14px; }
+#story-line { white-space: pre-line; }
 </style>
 </head>
 <body>
@@ -317,7 +328,6 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
     <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>照顾 ta</span></div>
     <div class="top-options">
       <button id="journal-open" class="top-action" type="button" hidden>小屋手记</button>
-      <button id="edit" class="top-action" type="button" hidden>调整外貌</button>
     </div>
   </header>
 
@@ -326,9 +336,12 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
       <canvas id="world" aria-label="3D 小满。拖动旋转视角，点击小满可互动。"></canvas>
       <div class="stage-top">
         <span class="stage-label" id="scene-label">小满的工坊</span>
+        <div class="stage-controls">
+        <button id="edit" class="appearance-action" type="button" hidden>捏脸 / 改名</button>
         <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="环境音">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6m0-6-5 6" id="sound-path"/></svg>
         </button>
+        </div>
       </div>
       <div id="webgl-status" class="graphics-status" role="status" hidden></div>
       <div class="toast" id="feedback" role="status" aria-live="polite" hidden>
@@ -348,10 +361,14 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
     </section>
 
     <section class="panel create" id="create-panel" aria-labelledby="create-title">
-      <h1 id="create-title">捏一个小伙伴</h1>
+      <h1 id="create-title">捏脸与取名</h1>
       <label class="name-field" for="companion-name"><span>她的名字</span>
         <input id="companion-name" type="text" autocomplete="off" maxlength="24" placeholder="小满">
       </label>
+      <div class="create-actions">
+        <button class="shuffle" type="button" id="shuffle">随机外貌</button>
+        <button class="primary" type="button" id="enter">一起回小屋</button>
+      </div>
       <div class="customizer" id="customizer"></div>
       <div class="fine-tune">
         <label for="cheeks">脸颊宽度<input id="cheeks" type="range" min="0" max="100" value="50"></label>
@@ -360,10 +377,6 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
         <label for="chin">下巴长度<input id="chin" type="range" min="0" max="100" value="50"></label>
         <label for="nose">鼻子大小<input id="nose" type="range" min="0" max="100" value="50"></label>
         <label for="lipWidth">嘴巴宽度<input id="lipWidth" type="range" min="0" max="100" value="50"></label>
-      </div>
-      <div class="create-actions">
-        <button class="shuffle" type="button" id="shuffle">随机外貌</button>
-        <button class="primary" type="button" id="enter">一起回小屋</button>
       </div>
     </section>
 
@@ -420,7 +433,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 const objects = {
   mug: ["空杯", "cup", "#f3db9d"], leaves: ["茶叶罐", "leaf", "#668d68"],
-  kettle: ["小茶壶", "cup", "#9ebfba"], towel: ["干毛巾", "blanket", "#eac5a9"],
+  kettle: ["小茶壶", "cup", "#9ebfba"], towel: ["毛巾", "blanket", "#eac5a9"],
   envelope: ["旧信封", "letter", "#eddbad"], book: ["画本", "book", "#839d7d"],
   scrap: ["半张图", "letter", "#eed3a6"], hook: ["木夹", "spark", "#bd8f59"],
   string: ["牵引绳", "thread", "#deaa71"], lantern: ["纸灯", "lamp", "#efc47a"],
@@ -446,184 +459,189 @@ const ask = (text, key, ...options) => ({ type: "ask", text, pose: "ask", key, o
 const task = (text, ...pieces) => ({ type: "task", text, pose: "point", pieces });
 const piece = (id, target, pose, reply) => ({ id, target, pose, reply });
 
+const chat = (...lines) => ({
+  type: "say", pose: "talk", exchange: true,
+  text: lines.map(([speaker,text])=>speaker+"："+text).join("\n")
+});
+
 const chapters = [
   {
-    title: "雨把路灯藏起来了", weather: "傍晚 · 有雨", tone: "rain",
-    note: "两只杯子碰了一下。她给你留了背风的那把椅子。",
+    title: "你鞋都湿了", weather: "傍晚 · 有雨", tone: "rain",
+    note: "你们分着喝一壶茶。矮碗是谁的，差点靠猜拳来决定。",
     beats: [
-      say("你来啦。进来一点，伞靠门就好，地板湿了我会擦。刚才巷尾那盏路灯没有像平时那样亮，我一直盯着看，以为多看一会儿它就会记起来自己该做什么。你愿意在这儿陪我坐坐？", "wave"),
-      lookAt("雨打在窗玻璃上，沿着木格分成两股。窗台放着一枚倒扣的铜铃。小满把原来朝窗的椅子转向你，又伸手摸了摸椅面，好像要先确认它够暖。"),
-      ask("我刚才连说了这么多。你今天呢？想说一点也行。你要是想先进来暖暖，我就当你已经和我打过招呼了。", "arrival",
-        ["有点累，想先坐一会儿", "好。我在这里烧水，你先靠一会儿。需要我时就叫我，我们今天不用抢在什么之前把事情做完。"],
-        ["想听你说路灯的事", "那我从最早的讲起。窗台放铜铃，是给我和隔壁的人约好的暗号。平时等路灯亮，我们就各敲一下铃，隔着雨也知道对方到家了。"]),
-      say("住在隔壁的人搬走好几天了，窗台还是我原来布置的样子。路灯也许只是被雨打坏了。我今天却有一点分不清，自己是在等一盏灯，还是在等一句熟悉的回答。", "rest"),
-      task("先帮我把茶备好吧。空杯和小茶壶摆到桌上，湿毛巾先收进篮子。看见合适的位置再松手，也可以先点道具再点位置。",
-        piece("mug","table","reach","我用指背碰一下杯壁。还凉着，等会儿先拿热水暖一暖。"),
-        piece("kettle","table","tea","壶嘴朝里，免得经过的人碰到。水开了以后你先倒，我帮你扶着杯托。"),
-        piece("towel","basket","fold","留一点边在外面，等屋里暖了我再把它搭起来晾。")),
-      ask("杯子只有一个，柜上还有一只矮碗。矮碗散热快，杯子暖手。你觉得哪只该给我？", "cup",
-        ["你拿杯子，我用矮碗", "好，那我用它暖暖手。你的矮碗我倒少一点，凉了还能续。一会儿想换，告诉我呀。"],
-        ["我们轮着用杯子", "轮到谁就谁捧着，好像把暖手石递来递去。那你先。刚从外面进来的人有优先权。"]),
-      say("楼下修车棚的阿姨教我，水刚烧开时别立刻倒进杯子。等它不再咕嘟咕嘟生气。我试过了，其实茶汤变化不大，但等那几秒的时候，我也会一起冷静一点。", "tea"),
-      say("你能不能帮我找一封信？我早上把它塞在画本下面，信封上没有写地址。我还在想，是拿它寄出去，还是先念给一个愿意听的人。"),
+      say("姐，你回来啦。别动，地板刚擦的。……算了，看你那个样子，鞋先脱在门口，我拿干毛巾。今天雨横着下的？连你书包背后都湿了。", "wave"),
+      chat(["你","伞一出地铁站就翻了。我和旁边一个人同时翻的，谁也没笑谁。"],["小满","我刚在窗边就见着一个人跟伞拔河。原来是你啊。"],["你","你还笑，早上借我伞的是谁？"],["小满","……我给你倒茶。这个话题到此为止。"]),
+      ask("饿不饿？我本来要煮面，切葱切到一半才想起来家里没鸡蛋。你要是现在就想坐，我热个馒头也行。先问一下，你想说说今天吗？", "arrival",
+        ["先让我坐会儿，腿都酸了", "坐里面那把，外面那把有点晃。你鞋我放门边了。等你缓过来，我再问你晚上吃不吃辣。"],
+        ["可以，我也想听你今天干嘛了", "我今天上楼取快递，两趟都忘了带钥匙。第一趟邻居帮我开的门，第二趟我在门口装作是来检查楼道灯的。"]),
+      chat(["小满","说到灯，巷口那盏又不亮了。晚上你回来别抄那个小台阶。"],["你","你昨天说不抄，就快了二十秒。"],["小满","二十秒够我去冰箱把最后一盒酸奶拿走。"],["你","那盒是我的。"],["小满","……这下确实得烧水，大家冷静一下。"]),
+      task("姐，你顺手帮我把杯子跟壶放桌上。毛巾落在你旁边了，扔篮子里就行，一会儿我一起洗。",
+        piece("mug","table","reach","对，黄杯子。边上有缺口的那只不要用，上次我就被它刮了一下。"),
+        piece("kettle","table","tea","壶嘴朝里。你每次这么摆，我经过时就不会拿袖子扫到它。"),
+        piece("towel","basket","fold","好了。你脚底还冷不冷？我抽屉里有双干袜子，你别穿那双已经湿透的。")),
+      ask("柜子里就这一个杯子，另一个被我端到卧室忘了拿。矮碗也能喝，你挑？我先说，我不要上次那个豁了口的。", "cup",
+        ["好杯子给你，我用矮碗", "总算轮到我了。你用碗的话我给你少倒一点，凉得快，喝完再添。"],
+        ["我们轮着拿杯子暖手", "得，一人一会儿。你要是一边刷手机一边霸占它，我就自己数秒。"]),
+      chat(["小满","这茶有股烤米味，你试试。"],["你","有点像家里那包开了半年、谁也不敢扔的米饼。"],["小满","我昨天扔了。那袋背面写着去年。"],["你","你终于舍得了？"],["小满","是我扔的时候不敢仔细看，眼睛闭着的。"]),
+      say("对了，抽屉里有封信，我写给小岑的，就以前住隔壁那个。写了三行又觉得太怪。你先别念出声啊，我人还在这儿呢。"),
     ]
   },
   {
-    title: "抽屉里的旧地图", weather: "傍晚 · 雨声变轻", tone: "rain",
-    note: "画本里夹着一张旧巷子图。有人在窗子旁打了个小小的问号。",
+    title: "你也有这种黑历史", weather: "傍晚 · 雨小了", tone: "rain",
+    note: "画本里翻出了旧地图，也翻出了两个姐姐谁都不想认的旧事。",
     beats: [
-      say("书架底下有个抽屉，一拉出来就全是纸。以前我嫌一张单子的背面太空，就在上面画走过的路。后来我把巷子的每个拐角都画进去了，唯独这扇窗，总画成一个空方框。", "point"),
-      task("把画本和半张图摊到桌上，旧信封递给我。半张图的边已经卷了，先别捏那个角。",
-        piece("book","table","read","好，画本打开了。你看封面那个凹坑，是我把书压在掉到地上的一粒豌豆上留下的。"),
-        piece("scrap","table","reach","这张放平之后像一条鱼。尾巴的位置就是我第一次见到她的拐角。"),
-        piece("envelope","hands","read","信封很轻。里面放了三张纸，只有第一张写了字。我每到第二张就不知道该怎么写下去。")),
-      say("信的开头是：你家的窗子黑下来以后，我还会准时往那里看。我当时写完这句就折起来，第二天读，觉得好像在怪她搬走。她走之前其实来敲过门，是我那天把音乐放太大了。", "rest"),
-      ask("你觉得我要是接着写，第二句可以怎么开头？我想说真的话，也想让收到的人读完不必反过来安慰我。", "letter",
-        ["我很想你，想知道你到家没有", "那我就直说想你。问她到家没有，和要求她给我一个交代，中间其实隔着一整条愿意等的街。"],
-        ["今天，我把我们走过的地方画下来了", "先写一件今天确实发生的事。她读到这行能看见地图。要是她也想那条街，我们有的是别的话可以慢慢补。"]),
-      lookAt("地图上有修车棚和一棵歪榆树，还有一个比房子画得更大的圆。圆里只有两点墨水。你把纸转过来，小满才发现那两点是她画给窗台的两把椅子。"),
-      say("她以前总把左边那把坐得乱晃，修了也没好。我以为等有空了可以换新的，后来才知道她专门喜欢会晃的椅子。她说坐着也有一种偷偷荡秋千的感觉。", "cheer"),
-      say("仔细看，纸被撕掉的那边原来画着路灯。我们还是能把缺的部分留着。今天先补一点照得到的地方。从窗台开始怎么样？我有个纸灯，底下的绳子断了。", "point"),
+      say("就在画本底下。那个本子轻点翻，我拿筷子夹住过散页，后来连筷子也一起收进去了。找见两根的话不要问，咱家缺的就是那双。", "point"),
+      task("画本和半张图摊到桌上。信封先给我，里面有一张写了又划的，我得决定给不给你看。",
+        piece("book","table","read","打开是这页啊。我以前画门把手都画在门正中间，看上去像每户人家装了个肚脐。"),
+        piece("scrap","table","reach","对，就是这张。左边画的那家小卖部，你每次买冰棍都说帮我带一根，拿回来你已经咬一口了。"),
+        piece("envelope","hands","read","让我翻面……好，这面能看。另一面写了她名字十四遍，请体谅我的难处。")),
+      chat(["小满","我写开头说：‘你搬走以后，我每天都看你家窗户。’姐，你听听，这是不是像我在催她马上搬回来？"],["你","你平时会跟她这么说吗？"],["小满","不会。我可能就发一句‘新家网怎么样’，然后等她给我发一堆照片。"],["你","那你干嘛写得跟周记一样。"]),
+      ask("在你面前就算了，你是见过我周记被老师念出来的人。给她我还是想写得像平时那么说话。要是你，你第二句写啥？", "letter",
+        ["问问她新家习惯了没", "好，就问房间住得怎么样。她上回还说新窗子打不开，我可以顺带问一句修了没。"],
+        ["写你今天翻到这张旧图了", "对，把照片一并夹进去，她一看图就知道我在说什么。旁边那个画歪了的人我会注明是你。"]),
+      lookAt("纸上有两把椅子，旁边写着「禁止站上去摘树果」。禁止两个字的下面，还画着一根踩弯了的晾衣杆。"),
+      chat(["你","晾衣杆那次你说是我踩的。"],["小满","我说的是‘有人踩的’，妈问谁，我就看了你一眼。"],["你","你那一眼看得挺有说服力。"],["小满","我现在可以道歉。顺便你那截树枝是我拿去当尺的，还在花盆后面。"]),
+      say("你等一下，窗边那纸灯是不是掉下来一边了？难怪我刚才以为有东西在敲玻璃。咱能先把它挂回去吗？坐下来再写，省得我一直瞟它。", "point"),
     ]
   },
   {
-    title: "给窗台挂一盏纸灯", weather: "薄暮 · 风从窗缝进来", tone: "dusk",
-    note: "纸灯挂上了。你们给第一位看到它的人留了一个约定。",
+    title: "你举着，我来夹", weather: "天快黑了 · 窗边有风", tone: "dusk",
+    note: "风把灯纸吹歪了点。你们挂好灯，又贴了张小纸条。",
     beats: [
-      say("纸灯是去年过冬时糊的。我学人家在灯里面写字，结果写得太靠边，打开以后读成了七个挤在一起的‘家’。现在放亮了看，还是稍微歪一点才有意思。", "point"),
-      lookAt("木夹一开一合，咔嗒一声。灯纸有三道很浅的旧折痕。你把散开的绳绕好时，小满拢住纸灯空荡的肚子，让它不会被从窗缝钻进来的风推跑。"),
-      task("木夹和纸灯挂到灯架，牵引绳递给我。你只要看准亮起的地方，我来扶纸。",
-        piece("hook","lamp","place","夹稳了。我等你松手再碰另一边，这样灯架不会跟着转。"),
-        piece("string","hands","fold","我打一个能解开的结。下次想挪位置，还可以把它打开重新绑。"),
-        piece("lantern","lamp","lift","风过来的时候它轻轻点了个头。现在可以松手了，它自己站得住。")),
-      say("以前那盏路灯亮起来，整条街都能看见。我们这盏只能照到窗台和墙上那两个很小的三角形。隔壁的人走远了，从她的新家肯定看不到。但现在从这里过的人，会先看到它。", "rest"),
-      ask("第一眼看到纸灯的人，也许正好很想知道有没有地方可以歇脚。要是那个人再走近一点，你想让窗边的记号说什么？", "light",
-        ["这里有位置，可以坐一会儿", "写在稍低一点的位置，这样小孩也能看到。是把椅子给路过的人留出来，我喜欢。"],
-        ["路滑，记得慢慢走", "那我把纸条朝向石阶。下雨路滑，谁听到这么一句都能少摔一跤。"]),
-      say("窗玻璃上多出来一个小倒影。等会儿人只要站在外面，也能看出来屋里这个人正在帮另一个人扶灯。我不知道这是不是我以前觉得最美的那种地方，反正我想多看看。", "heart"),
-      say("你的手冷吗？我看你刚才伸得比我远。过来坐吧，灯的事做完了。下一件可以只是一件很小的事，比如给盆里的东西浇一点水。"),
+      say("它歪多少？你退后点看看。别说‘刚刚好’，你上次帮我剪刘海也说刚刚好，我第二天戴着帽子去上课。", "point"),
+      chat(["你","往左一点。"],["小满","你的左还是我的左？"],["你","灯的左。"],["小满","姐，你这么说我真的很难帮你。"]),
+      task("木夹、纸灯都往灯架上放，绳子给我。慢慢松开，我夹住了会跟你说。",
+        piece("hook","lamp","place","夹到了。手先别急着缩回去，等我把纸顺一下。"),
+        piece("string","hands","fold","你替我把长的那头留出来。上回打死结，剪掉一段之后都快不够绑了。"),
+        piece("lantern","lamp","lift","行，你现在可以松手。它还是歪一点。这个程度我同意，和刘海那次不一样。")),
+      chat(["小满","站这儿看亮得还行。真要给楼下看，字得写大点。"],["你","你要写啥？"],["小满","我本来想写‘此处有茶’，后来想想咱们只有一只杯子。"],["你","还有矮碗。"],["小满","那也供不了一条街。"]),
+      ask("就贴个小纸条吧，站楼梯上能看见的那种。你选句话，我来写，保证不拿你上次的作文本剪纸。", "light",
+        ["这里有个位置，可以坐坐", "好。我把它贴在屋里朝窗那一面。你明天想一个人坐的时候就把纸翻过去，我懂。"],
+        ["台阶滑，走慢点", "这句应该给你自己也做一张。放门内侧，出门前正好看得到。"]),
+      say("你手好凉，杯子拿回去捂一下。最神奇的是你手一直这么凉，每次要借我外套还说只是搭着穿。我外套那两个兜都快默认给你用了。", "heart"),
+      say("灯算是弄好了。你坐着吧，我去看一眼花盆。先问你个事，你上次往那盆里洒的是芝麻，还是你真买了种子？"),
     ]
   },
   {
-    title: "种一件明天还会在的事", weather: "薄暮 · 雨停了一阵", tone: "garden",
-    note: "一粒种子埋在旧花盆里。刚种好的东西，需要一段各自安静的时间。",
+    title: "这回真不是芝麻", weather: "雨停一阵 · 有一点凉", tone: "garden",
+    note: "旧花盆种上了新种子。她答应过两天再掀帘子看。",
     beats: [
-      say("我上午买菜时顺手拿了几粒种子。老板说包里混了两种，浇几天才看得出是什么。我想，如果种下去再天天掀开土看，它大概也会觉得这地方没人让它好好睡。", "point"),
-      say("这只旧花盆底下有裂口，是我小时候用剩的。我们把它放在窗台时记得垫碟子，下面的人就接不到一场从天而降的小雨。你小时候有没有以为，窗子上的花都是自己长出来的？", "ask"),
-      task("小铲土、种子和清水都往花盆里放。土先铺开，种子盖一层薄薄的，最后只浇一点点。",
-        piece("soil","plant","pour","土还是湿的，只铺到小铲尖的位置。你给下面留了缝，根以后能往里钻。"),
-        piece("seed","plant","reach","那一粒很像睡着时握着的拳头。放好了，我把土拨下来给它盖住。"),
-        piece("water","plant","water","可以了。窗外已经下了一天雨，这盆也有自己的一小场。")),
-      ask("我的习惯是每天起床都去看一次，有东西长慢了，我就会怀疑自己照顾得不好。你会给它怎样的时间？", "seed",
-        ["每天看一眼，其他时候让它睡", "那我们只在早上看。要是没发芽，就顺手摸摸土、看看天，再去做别的。"],
-        ["给自己也留一个不用检查的日子", "能把观察留到后天，也是一件事。明天早上我先吃饭，暂且不站在这里等一个答案。"]),
-      lookAt("小满用拇指在盆边抹掉一点浮泥。窗外的地面被冲得发亮，盆口仍然只是一层颜色很深的土。你们给它各留了一个指尖宽的位置。"),
-      say("种子没发芽之前，我有点想把花的样子画在木牌上。画完又怕它长来跟牌子上不一样，好像已经在等它给我一个预想好的模样。留一块空木牌，可能更合适。"),
-      say("你也可以把今天留一点空白。晚上想不起自己做成了什么时，我会去摸一下花盆。它在那里，说明有一件事我做过，剩下的可以交给以后。", "heart"),
+      chat(["你","上次那是葱籽。"],["小满","你把它放冰箱里，还用外卖调料包封口。"],["你","不然会受潮。"],["小满","行。可是我差点倒面里，当时还觉得这家葱油拌面配料给得真多。"]),
+      say("这一小包是真的。早上买葱，阿姨看我在挑花盆就顺手塞了一把。她说她也忘了是什么了，反正冒芽再看。你说我们会不会种出一盆青菜，最后又得拿去煮面？", "ask"),
+      task("先铲土，接着放种子，最后浇水。盆底有个小窟窿，咱俩别又在窗台上浇出一条河来。",
+        piece("soil","plant","pour","就这些。太满了我之后一浇水，土全浮到窗台上，擦起来跟给猫收拾猫砂似的。"),
+        piece("seed","plant","reach","我盖一下。你给我指指是埋在左边还是右边，过两天我别把自己记错的位置当成没发芽。"),
+        piece("water","plant","water","好，停。你看底下还是干的，接水的碟子今天可以不用洗。")),
+      ask("我明早能看看吗？我有时候一天能蹲在花盆前面三次。它一直不动，我也一直回来，最后连楼下阿姨都以为我是在等外卖。", "seed",
+        ["明早看一眼就行", "行，一眼。把盆放窗帘左边，我起床拉开帘子瞄一下，瞄完就去刷牙。"],
+        ["让它歇一天，后天再看", "那你明早把窗帘拉开之后给我说话，把我引走。我只要开始胡猜就会凑上去看。"]),
+      lookAt("小满擦掉指尖的泥，拿指甲比了比盆边，又偷偷伸手把花盆往你那一侧推了一点。"),
+      chat(["小满","万一真长出香菜怎么办？"],["你","你不是说能吃了吗？"],["小满","那是我上次没戴眼镜，以为碟子里是芹菜。"],["你","都是你挑出来的，没差。"]),
+      say("咱先给它留块空牌子。等长出来看是谁把吃不了的东西领走。说起来，你小时候往花盆里埋的那颗玻璃弹珠现在还在，我上个月换土看见了。", "heart"),
     ]
   },
   {
-    title: "换你坐背风的椅子", weather: "入夜 · 窗子有点凉", tone: "night",
-    note: "她把毯子给了你，也问你想安静坐着，还是想一起找个小办法。",
+    title: "毯子给我留个角", weather: "入夜 · 窗边冷下来", tone: "night",
+    note: "你们在一条毯子下面挤着，顺手把杯垫放回了桌上。",
     beats: [
-      say("现在我要把刚才那把椅子给你。靠近玻璃的位置更凉，我刚才太忙，一直没问你坐得舒服不舒服。你可以把手搁在扶手上，我把毯子抖开一点。", "blanket"),
-      lookAt("她把灯挪近一点。两只手举到一半时，忽然停下来问你先想盖腿还是披肩。她等你点头，才顺着你的方向把没掖好的布边叠起来。"),
-      task("小毯子可以递到她手边，她会搭在你够得着的地方。把空出来的杯垫放回桌上，布带收进篮子。",
-        piece("cloth","hands","blanket","冷的话先盖膝盖。要是你想自己来，我把边角放在扶手上。"),
-        piece("saucer","table","place","杯子离桌边有一指宽就好。你不用伸着手去够它，坐下来也能拿到。"),
-        piece("ribbon","basket","fold","收进去了，布带和毛巾在一起。等会儿想把毯子卷起来再拿。")),
-      ask("我能再问你一件事吗？今天如果有一段不太好过，你比较希望我听你说几句，还是陪你找一个能做的小动作？也可以把没说的留给自己。", "care",
-        ["先听我说一会儿", "好。你可以从最想说的那一小段开始，也可以停在中间。我先不猜后面会发生什么，等你说完自己的版本。"],
-        ["陪我找一个小动作", "我们先把脚踩实，再把杯子放到够得着的地方。就这些也行。做完以后，如果你还想坐一会儿，我会一起坐。"],
-        ["我想安静坐着", "那就安静坐着吧。我会把这盏灯留在低一点的亮度。等你想说话，再对我眨眨眼。"]),
-      say("小时候有人安慰我，会把整件事从头到尾讲成‘其实也没什么’。我后来学会另一种说法。‘原来那一小段你是那样过来的’，有时候我只需要有人说到这里。", "rest"),
-      say("我不知道把灯开好、把毯子叠好，能不能改变日子里发生的那些事。不过它们会变成你现在坐的这个地方。你抬起手的时候有东西接住，坐累了也可以往后靠。", "heart"),
-      say("我有点想写下今晚。写在只留给自己的那一张上，和要寄出去的信分开。等很久以后拿起来，纸还会记得我们真正说过什么。", "read"),
+      say("过来坐，窗边那把太冷了。毯子在你腿上盖一半就够，剩下的一半给我。哎，等一下你别站，我坐这边，起身鞋踩空了怎么办。", "blanket"),
+      chat(["你","你先伸手，我把毯子给你。"],["小满","我往你那头送一点。你别学我上次，整个人裹进去只留一个头，想起来倒水还得我给你拆。"],["你","后来你自己也钻进来了。"],["小满","拉链都拉好了，里头又挺暖的，我为什么不进来。"]),
+      task("小毯子给我，我们俩盖。杯垫摆回桌上，布带扔篮子里，今天晚上先不卷毯子。",
+        piece("cloth","hands","blanket","这个角给你。我抓这个，咱俩谁起身都不用先扯走整条毯。"),
+        piece("saucer","table","place","杯子就放你够得到的那边。我等会儿喝再往我这边挪。"),
+        piece("ribbon","basket","fold","放进去了。别给它系那么紧，上回我解了半天，还以为你练了个什么新绳结。")),
+      ask("你刚进门的时候看上去挺累。我那时嘴一快尽说自己的了。你要想讲讲今天也行，我想听；或者咱俩就盖着毯子看会儿天。", "care",
+        ["我想吐槽一件事，你先听", "行。你说的时候我先不出主意。说完我给你添点水。后面要是想听我的你再问。"],
+        ["陪我把手头那一点做了吧", "好，你指给我。先弄五分钟。五分钟后你打算接着干我就留下，你想歇我也刚好有借口歇。"],
+        ["先坐这儿发一会儿呆", "嗯。电视还没开，遥控也不着急找。你要困就靠我这边，我肩膀今天没背包。"]),
+      say("我今天也差点在路上跟别人吵架。后来发现她说的是公交车还有十站，不是等十分钟。我原来都把‘你乱讲’那三个字想好怎么说了，最后只说了声谢谢。", "rest"),
+      chat(["你","后来你到底等了多久？"],["小满","二十分钟。我和她在那站了一块等，最后一起挤上去的。"],["你","你看，你还有了个同路的。"],["小满","她下车前还问我明天同个点吗。我说我努力不迟到。"]),
+      say("今晚要不要在画本上随便写两笔？那本你想碰就碰，没有字迹的那几页都能用。我把便签找出来，夹在中间，不用写满一整面。", "read"),
     ]
   },
   {
-    title: "给今天做一张小小的地图", weather: "入夜 · 路边有水光", tone: "night",
-    note: "新地图上，值得记住的地方有了一枚只属于今晚的记号。",
+    title: "给今天圈个重点", weather: "夜里 · 路上还有水光", tone: "night",
+    note: "画本上多了一个圈。她说，下一页也可以留着下次乱画。",
     beats: [
-      say("修车棚的阿姨说，路灯一时半会儿还没人来修。她不用等灯亮，能从一扇还开着的小卖部窗子辨出来哪里拐弯。我回头看我们的窗子，发现纸灯已经能从楼梯下面看见了。", "point"),
-      say("我以前画地图爱画那些不会挪动的东西，比如一棵树、一个很高的门牌。今晚我想画会变的东西。这杯茶过一会儿就凉，那把椅子一会儿也许会空，可我还是想给它们标一个位置。", "read"),
-      task("把画本摆回桌上，便签递给我，空木牌放到窗台。画本留给我们写东西，窗台上的木牌先不写内容。",
-        piece("book","table","read","第一页是一张旧路图。翻到最后一页，这里还能容下两把新画的椅子。"),
-        piece("note","hands","reach","这张纸没有格线。就算字写歪了，也没东西能拿它和标准比。"),
-        piece("tag","sill","place","留在靠窗那一头。天气好时，空木牌上会有一道横过来的光。")),
-      ask("你觉得今晚哪一处值得在地图上画一个圈？你可以选自己真的记得的那一点。", "memory",
-        ["第一次捧暖茶杯的掌心", "好，我画两道很圆的杯壁。那时你很安静，把热透过杯壁交给了手掌，也给这间屋子一点时间。"],
-        ["纸灯刚挂好时的倒影", "画两个有点歪的三角形。等以后我看到类似的倒影，可能会想起你隔着纸扶住了我。"],
-        ["毯子落下来时旁边还有人", "我画一片搭在椅子边的布。那是有人先问你想怎么被照顾，然后把决定留给你的地方。"]),
-      say("我把圈画得很浅，方便以后的你再添另一个。过了一段时间，这晚可能只记得一个细节，也可能会想起好几件原来以为自己忘了的事。都可以再来这张图上标。", "heart"),
-      say("你看，窗缝那边有亮一下又暗下来的东西。是修车棚阿姨的手电筒，她在照地上的落叶。我们等她走近，就把灯稍微挪到窗口来。", "wave"),
-      lookAt("手电的光扫过墙角，一瞬间照亮了纸条。小满没有马上说话。她等楼梯上传来清楚的脚步声，才把自己的窗子推开一条缝。"),
+      say("楼下修车棚的阿姨说，她晚上回家拐弯时是看小卖部招牌的。咱们那个灯其实也看得见，就看起来像一只挂在半空的大梨。", "point"),
+      chat(["你","你画俩椅子，别都画空的。"],["小满","那我画一个缩在毯子里的人，还有一个把水递过去的人。"],["你","你倒是把脸都画一下。"],["小满","画脸分得出来谁在偷懒吗？我觉得画毯子下伸出几只脚比较好。"]),
+      task("画本摆桌上，便签给我，空木牌放窗台等发芽再写。我先找支能写字的笔，桌上那几支大概都是空的。",
+        piece("book","table","read","有空白。上次我在这一页写过‘6 点起来’，后面那个十改一点好像改成了 9。"),
+        piece("note","hands","reach","这张贴得住吗？你撕一张边角没卷的给我就行。"),
+        piece("tag","sill","place","牌子放里头，别卡在窗扇下面。要不是你提醒，我真会关窗时把它拍到楼下。")),
+      ask("今晚选一件来写吧。就选你记得最清楚的，不用选看起来比较厉害的。要是写‘没抢酸奶’也行，我肯定认。", "memory",
+        ["手冷，先捧上了那杯茶", "我画两个杯子，其中一只看起来像碗。你下次来我保证把卧室那个找出来。"],
+        ["咱俩把纸灯挂歪了", "那我也歪着画。回头别人问为什么，我就让他去问那个喊‘往灯的左边’的人。"],
+        ["毯子刚好够两个人盖", "我画毯子上那个补丁。下次你又想全裹走，至少我拿画本出来有图为证。"]),
+      say("行了。我不涂颜色，前几次都是涂到一半开始挑自己哪里画错。刚才这么画，你一看就知道是哪一段，这页可以放过去了。", "heart"),
+      chat(["小满","姐，楼下那个手电晃了一下。是不是修车棚的阿姨回来了？"],["你","你敲敲窗，别突然一推吓着人家。"],["小满","哦我看见她了。她还拿着一袋馒头，看来她比咱俩先决定晚饭了。"]),
+      lookAt("窗外的脚步停了一下。小满把手肘搁在窗边，没有大喊，只笑着朝楼下挥了挥手。"),
     ]
   },
   {
-    title: "让走过的人也看见", weather: "夜里 · 巷口有人经过", tone: "night",
-    note: "楼下的人看见了窗边的灯，朝你们挥了挥手。",
+    title: "灯歪点也能照路", weather: "夜里 · 有人从楼下过", tone: "night",
+    note: "楼下阿姨看见了灯。她走之前还交代你们关窗。",
     beats: [
-      say("阿姨刚才在楼下抬了抬手。她说灯照得到木阶最上面那一级，她平时总会忘记那里比下面高。她把手电关了一下，和我说那一级她现在能看得清楚。", "wave"),
-      say("我有点不好意思，刚刚还想我们是不是白忙了一阵。她叫我以后风大的时候记得把灯收去一点，可别让一个要帮忙的东西反过来添麻烦。说完就急着回去吃饭了。", "cheer"),
-      task("把窗灯挪到窗台，木夹送上灯架。给她留一张便签，等风大的晚上用来提醒关窗。",
-        piece("lamp","sill","lift","灯靠里一点就稳了。现在我们从旁边看，光还落在那级台阶上。"),
-        piece("hook","lamp","place","再夹一下就好。我轻轻拽了一下，绳子没有顺着木头往外滑。"),
-        piece("note","hands","read","我写‘风大了，先顾好自己这扇窗’。贴的位置，早起不用特意找就看得见。")),
-      ask("我们把信再拿出来吧。我今天才想明白，自己偶尔也想回到过去，可我已经在学怎么坐在这间屋里了。信末尾，我还想讲一点现在的事。", "news",
-        ["告诉她窗台新挂了一盏灯", "我会写灯有旧折痕，风来的时候朝我们点头。她如果来，绕到小卖部旁边就能看见。"],
-        ["告诉她今晚有人陪你把茶喝完", "我会写，我刚把一杯茶暖热，也有人给我留了一杯。她读了，或许能想起那两把老椅子。"]),
-      say("把这段补上以后，我觉得信可以寄了。以前我以为要等自己想清楚很多事才有资格写。现在我写在今晚的纸上，只说清楚自己见到的这些。剩下还有以后。", "read"),
-      say("信可以明早才寄。现在不用找邮筒，路边还有积水。我们在屋里把尾声写一写，写完之后，还可以去窗边等风停一点。", "rest"),
-      lookAt("巷底有一辆自行车慢慢滚过去，车轮把水分开又合上。小满顺着那声音望向窗外，等它听不见了，才转回来问你要不要把这晚的最后一段留给自己。"),
+      say("她说咱们这灯照得到最上面的台阶。她以前拎着车钥匙不好腾手，撞到过那里好几回。还问起来是不是我们俩做的。我正准备说是，结果她先问‘亮这梨干什么’。", "wave"),
+      chat(["你","那你怎么说的？"],["小满","我说是灯，她就‘哦’了一声。反正她笑着走了，应该没嫌弃。"],["你","下次我给你画一个梨挂上，看看她分不分得出来。"],["小满","她要说你画得像灯，那你当场就得给我道歉。"]),
+      task("把窗灯往里挪到窗台，木夹补回灯架。便签递给我，我写个关窗的提醒，免得夜里风一大又得出来捡。",
+        piece("lamp","sill","lift","就这儿，别贴着玻璃。你从窗边让一点，我看一下它还能不能照到下面。"),
+        piece("hook","lamp","place","两个都夹住了。你伸手摸摸，木头不晃了吧？"),
+        piece("note","hands","read","我写‘风大就关窗’，再加一条‘别忘了桌上那壶水’。这条是写给我的。")),
+      ask("小岑的信还差个结尾。她上次还问我，没她以后我是不是连跟人说话都变少了。总觉得我夸张，今天可以拿点证据反驳她。", "news",
+        ["跟她说咱俩挂了盏梨灯", "我叫它纸灯，括号里才写梨。万一她哪天回来，还真有可能按着这描述找到窗户。"],
+        ["跟她说你今晚喝茶有人陪", "我会写一盏茶的时间，别人喝茶都挺安静，我们俩从这杯里聊出半天。"]),
+      say("信写完了。你不许从最后一行倒着读，我在写‘想你’的地方抖了一下，那个字扁得像‘想饭’。要是她看错了，下次请我们吃饭也算意外之喜。", "read"),
+      say("先放桌上。明早我去买鸡蛋，正好路过邮筒。要是我睡过头，姐你喊我一下。别拿视频里敲锣那个当闹钟，上次我差点把水杯踢下床。", "rest"),
+      lookAt("楼下的脚步声走远，雨也没再下来。小满把窗口推到只剩一条缝，回来给两人的杯子都添了一点水。"),
     ]
   },
   {
-    title: "把明天留给明天", weather: "夜深 · 窗边还亮着", tone: "calm",
-    note: "朋友的信和给自己的小纸条放在一起。今晚已经够了。",
+    title: "酸奶留一半", weather: "夜深 · 灯还亮着", tone: "calm",
+    note: "信明早寄，灯再留一会儿。冰箱里那盒酸奶也留了一半。",
     beats: [
-      say("最后一张小纸条我打算夹在画本里。它过几天也许就皱了，可我喜欢纸上留下东西被用过、折过的样子。你要不要帮我决定哪句话该留在第一页？", "read"),
-      ask("写给明天的我们。明天有可能很忙，也可能只是一个普通的早晨。看到哪一句，你最想先照做？", "tomorrow",
-        ["醒来，先为自己留一杯水", "我把‘先’写大一点。喝水的时候什么都可以不用宣布，只要真的喝完一杯。"],
-        ["把大事缩成一件小事", "我把它旁边留空，好让明天自己填进去。只填一件也可以，那时你就知道先伸手够哪一样。"],
-        ["没写完的那一页，可以以后再续", "那我用半张纸记它。另一半先折住，等你回来，我们才知道接下去需要多大地方。"]),
-      task("把写好的信和杯垫摆到桌上，最后把窗灯挪回窗台。信明早带走，灯今晚先留在这里。",
-        piece("card","table","read","我把信放在杯垫旁边。醒来喝水时正好看得见它，你就不用在躺下以后再替我记一遍。"),
-        piece("saucer","table","place","杯垫放稳了。我们可以收走杯子，桌面原来放过它的地方还留得下一点温度。"),
-        piece("lamp","sill","lift","窗灯留在这里。等天亮，里面那一点暖黄就会被外面的天接过去。")),
+      say("我给画本夹最后一张纸。你明天起床发现我没掐点叫你，也别从第二页开始写罪状。我已经提前和你商量了，窗帘保准给你留点缝。", "read"),
+      ask("这张写一句提醒，明天看。写给我也行，写给你也行。别写太复杂，刚起来我读得懂的那种。", "tomorrow",
+        ["醒了先喝杯水", "好。我把杯子在厨房放一只，桌上放一只。走到哪儿都能先想起来。"],
+        ["先做一件很小的事", "我把旁边空着，早上再填。起床困难的话，就填‘先去拉窗帘’。"],
+        ["没写完，改天再写", "好，纸给你夹在这页。下次找得到的时候再写，别为了补这半页熬夜。"]),
+      task("信跟杯垫放桌上，灯放回窗台。收完就算结束了。还有件事，咱也别忘了冰箱那盒酸奶。",
+        piece("card","table","read","我放在杯子旁边了。明天喝水的时候一抬眼就能看到。"),
+        piece("saucer","table","place","杯垫归位。桌子上还湿了个小圆，我早上起来顺手擦，别现在找抹布了。"),
+        piece("lamp","sill","lift","灯留这儿。你要还坐会儿，我晚点起来再把它关掉。")),
       say((marks) => {
-        const map = ["桌上那只热杯子","窗玻璃里那两个小倒影","椅子边垂下来的毯子"];
-        return "我会记得"+(map[marks.memory] ?? "在窗边画的地图")+"。刚进来时我还在等一盏灯自己记起亮起来的办法。现在想想，屋里很多东西是你放到我够得着的地方，我也放了一些到你那里。";
+        const map = ["你那个能暖手的小碗","我们挂歪的梨灯","那条抢到只剩一个角的毯子"];
+        return "我刚还想起来"+(map[marks.memory] ?? "咱俩画的那个破地图")+"。姐，你以后要是早回来，敲两下门就行。知道是你我就不开大灯了，不然我看你每次从外面进来都眯着眼。";
       }, "heart"),
       say((marks) => {
-        const words = ["先给自己留一杯水","只挑今天的一件小事","那一页以后再续"];
-        return "明天我们就试试"+(words[marks.tomorrow] ?? "给自己留一小会儿")+"。做完回来也行，没做到想来坐坐也行。今晚先坐到杯底的最后一点热气散掉吧。";
+        const words = ["起来先喝水","先做件小事","写不完就先合上"];
+        return "我记得你说，"+(words[marks.tomorrow] ?? "明早慢慢来")+"。对了，酸奶我真给你留了一半。我拿干净勺子分的，你别又说我所谓的一半就剩个盖子。";
       }, "blanket"),
-      lookAt("玻璃把你和小满的影子挨在一起。那个曾经被你们留空的方框里，有两把椅子，有一盏小灯，也有一株还不知道自己会长成什么样的种子。"),
-      say("谢谢你陪我把这段时间用完。晚上说晚安以后，什么都还可以留在它的位置上。窗边有你认识的光，哪天你想进来，门口也还会有地方放伞。晚安。", "wave"),
+      chat(["你","你上次连盖子都舔了。"],["小满","那回你说你不吃了。"],["你","这回我吃。"],["小满","听到了听到了，勺子在左边第二个抽屉，你走的时候别忘关冰箱。"]),
+      say("好啦，姐，晚安。你再坐一会儿也行，我把门虚掩着。你明早要是听见我在厨房翻东西，我是在找锅，不是在偷吃你那半盒。", "wave"),
     ]
   }
 ];
 
 const invitations = [
-  ["我听见窗子响了一下。你觉得像什么？", [
-    ["像有人轻轻敲门","那就让它敲完三下。也许是雨忘了我们已经进屋，想确认窗子里面还有人。"],
-    ["像一张纸在翻页","我也听到第二下比较轻。有一页翻过去了，剩下的可以等会儿再读。"]]],
-  ["你要不要选一把窗边的椅子？我发现从两边看的光不太一样。", [
-    ["挑暖一点的","暖的那把离茶壶近。你想喝的时候不用伸长手，我把杯子推到扶手边。"],
-    ["挑能看见外面的","那我把纸灯挪到另一侧。你的位置还看得到窗外，灯也有它自己的地方。"]]],
-  ["我画地图时把一家关着门的店也画了进去。你会留下它吗？", [
-    ["留着，等它开门时再来","我可以在边上画一条小路。路人经过看见关着门，也知道以后还能来。"],
-    ["把它留成一个空格","好。地图上有空格，后来经过的时候就可以重新看看，那儿现在是什么。"]]],
-  ["今天有一件小事情你挺擅长的。要不要我告诉你是哪件？", [
-    ["想听听","你在递东西之前会停一下。那个空隙让我有机会说现在能不能接住。"],
-    ["我也想夸你一件事","好，我愿意听。你可以挑和好不好看、做得对不对都没关系的一件。"]]],
-  ["我有点想打哈欠。要不我陪你一起松一下肩膀？", [
-    ["好呀","一起来。手肘搭在身边，停一会儿。等你想抬起来，我也会一起抬。"],
-    ["你先歇一会儿","那我靠好椅背。你在旁边坐着就行，我缓过来以后会自己起来。"]]],
-  ["我们要不要给窗外这一点天色起个简单的名字？", [
-    ["叫茶放凉的颜色","那是一种喝过以后、还有一点温热在手上的颜色。我下次泡茶时会记得。"],
-    ["叫留灯的颜色","我把它画到纸条上。等天色变成这样，窗台就知道什么时候可以亮一点了。"]]]
+  ["姐，晚饭你要吃那种很软的煎饺，还是底下脆到刮盘子的？", [
+    ["底下脆一点","行，我开盖多煎一下。你一会儿别隔着厨房催，催我我就会忍不住先盛出来。"],
+    ["软的，蘸点醋","我们家醋瓶老倒不出来，一下又容易倒多。我给你弄小半碟。"]]],
+  ["你明天还穿那件外套吗？我拿错过两次，真不是故意的。", [
+    ["不穿，你想穿就拿","那我穿一天。你跟我说一下兜里有没有纸，我上回洗出一整桶纸屑。"],
+    ["我还穿，你挑旁边那件","好。你那件我就挂门边了，省得你早上用手机照着衣架找。"]]],
+  ["你小时候是不是把零花钱藏进旧袜子里？我今天翻柜子，还找着一只。", [
+    ["那是藏坏掉的手表", "怪不得怎么捏都不像硬币。下次翻东西我会先看一眼，省得又捏出来个谜。"],
+    ["你快还给我，那是存款","袜子先归你。你真的攒过钱的话，里面没准还能摸到一张买哨子的收据。"]]],
+  ["姐，你最早买回来的马克杯到底是圆点的，还是我记成了别的杯子？", [
+    ["是圆点的，你还嫌它大","因为我那会儿以为杯子得装满才行。后来才懂，你倒半杯，本来根本不用端那么沉。"],
+    ["是有兔子的，家里还在","我去找。要是明早看见一只耳朵从柜子里冒出来，那八成就是它。"]]],
+  ["哈——姐，你打哈欠会不会传给我？我今天在公交车上明明一点都不困。", [
+    ["我没打，是你先打的","好，就算我先来的。你靠一下吧，我也趁这会儿把肩膀放下来。"],
+    ["那就都坐一会儿","好。遥控先不用找，我知道你找完它我俩得花二十分钟选节目。"]]],
+  ["明早你要几分熟的煎蛋？问清楚一点，你上次说都行，结果把我的夹走了。", [
+    ["要和你的一样","好，两只一起下锅。最后哪个掉了蛋黄，咱俩谁都不提前领。"],
+    ["帮我把边煎脆点","行，那只多留一会儿。你放盘子时记得拿大的，小碟子边上盛不下那圈脆皮。"]]]
 ];
 
 
@@ -703,7 +721,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report, onFra
     return { vertices, indices, count: faces.length };
   }
 
-  function lathe(profile, slices = 28) {
+  function lathe(profile, slices = 28, from = 0, to = profile.length - 1) {
     const points = [];
     const faces = [];
     profile.forEach(([radius, y], row) => {
@@ -717,7 +735,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report, onFra
         const x = Math.cos(angle);
         const z = Math.sin(angle);
         points.push(radius * x, y, radius * z, x * dy / length, -dr / length, z * dy / length);
-        if (row < profile.length - 1 && side < slices) {
+        if (row >= from && row < to && side < slices) {
           const a = row * (slices + 1) + side;
           const b = a + slices + 1;
           faces.push(a, b, a + 1, a + 1, b, b + 1);
@@ -752,7 +770,10 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report, onFra
   }));
   const jaw = lathe([[0,-1],[.34,-.96],[.63,-.84],[.86,-.61],[.96,-.29],[1,.06],[.96,.39],[.84,.66],[.61,.87],[.3,.97],[0,1]]);
   const rock = lathe([[0,-1],[.84,-1],[1,-.64],[1,.62],[.84,1],[0,1]], 48);
-  const skirt = lathe([[0,-1],[.91,-1],[1,-.88],[.91,-.66],[.66,.25],[.51,.9],[.46,1],[0,1]]);
+  const bodiceProfile = [[0,.47],[.49,.47],[.545,.50],[.55,.55],[.47,.74],[.39,.98],[.326,1.22],
+    [.33,1.40],[.37,1.58],[.383,1.73],[.36,1.85],[.28,1.94],[.16,2.015],[0,2.015]];
+  const dress = lathe(bodiceProfile, 36, 0, 9);
+  const blouse = lathe(bodiceProfile, 36, 9);
   const pot = lathe([[0,-1],[.65,-1],[.73,-.9],[.93,.68],[1,.74],[1,.98],[.82,1],[0,1]]);
   const box = cube();
 
@@ -876,6 +897,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report, onFra
   let skyState = 0;
   let talkUntil = 0;
   let speech = 0;
+  let carried = null;
   let lastFrame = 0;
   let request = 0;
   let contextLost = false;
@@ -935,9 +957,9 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report, onFra
     }
   }
 
-  function sceneProp(at, id, size = 1, angle = 0) {
+  function sceneProp(at, id, size = 1, angle = 0, parent = identity, tilt = 0) {
     const [,,color] = objects[id];
-    const root = transform(at, [size,size,size], 0, angle);
+    const root = multiply(parent,transform(at, [size,size,size], tilt, angle));
     if (id === "mug" || id === "water" || id === "kettle" || id === "leaves") {
       cup(root,[0,0,0],color,.73);
       if (id === "kettle" || id === "leaves") {
@@ -950,6 +972,9 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report, onFra
       shape(root, box, [0,.24,0], [.16,.024,.13], "#956644");
       for (const side of [-1,1]) bar(root,[side*.13,-.19,.09],[side*.13,.23,.09],.012,"#a16b46",box);
       line(root,[[-.05,.24,0],[-.05,.32,0],[.05,.32,0],[.05,.24,0]],.013,"#956644");
+    } else if (id === "cloth" || id === "towel") {
+      shape(root, rock,[0,-.005,0],[.235,.061,.142],color);
+      shape(root, rock,[0,.048,.012],[.205,.026,.122],id==="cloth"?"#e7c4b8":"#f5d6b9");
     } else if (id === "thread" || id === "ribbon" || id === "string") {
       line(root,[[-.14,.02,0],[-.05,.05,.07],[.08,.01,.06],[.14,.025,-.04],[.04,.03,-.08],[-.04,.02,-.04]],.025,color);
     } else if (id === "seed" || id === "soil" || id === "saucer") {
@@ -1108,8 +1133,12 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report, onFra
       ball(p, [x,y-.004*wide,.098], [.055,.093*eyelid,.025], "#372b29");
       ball(p, [x-.026,y+.043*eyelid,.118], [.030,.033*eyelid,.012], "#fff8e8", 0,0,0,.90);
       ball(p, [x+.034,y-.046*eyelid,.113], [.013,.014*eyelid,.009], "#f3c78e", 0,0,0,.66);
-      const arc = (smile*.07-.018)*closed;
-      line(p, [[-.12,0,.063],[-.07,arc*.68,.091],[0,arc,.125],[.07,arc*.68,.091],[.12,0,.063]], .004+.013*closed**2, "#53382d");
+      // Keep the eyelash behind the iris until the lids meet.
+      const lash = ease((closed-.57)/.34);
+      const arc = .059 * Math.max(smile, appearance.eyes === 1 ? 1 : 0) - .014;
+      if (lash > .01) {
+        line(p, [[-.114,0,.063],[-.065,arc*.72,.098],[0,arc,.13],[.065,arc*.72,.098],[.114,0,.063]], .017*lash, "#53382d");
+      }
       const b = .219 + browLift;
       line(p, [[-.101,b,.015],[-.041,b+.035,.023],[.030,b+.038,.025],[.087,b+.013,.013]], .021, "#65472f");
     }
@@ -1159,45 +1188,59 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report, onFra
   }
 
   function reachPose(side, idleElbow, idleHand, {kind, energy}) {
-    if (kind === "wave" && side === 1) return [[.67,1.92,.10],[.82+.21*energy,2.27+.11*energy,.30+.03*energy]];
-    if (kind === "cheer") return [[side*.59,1.92,.12],[side*(.67+.18*energy),2.41+.15*energy,.30]];
-    if (kind === "point") return side === 1 ? [[.62,1.87,.18],[.95,1.94,.48]] : [idleElbow,idleHand];
-    if (kind === "heart") return [[side*.46,1.54,.22],[side*.10,1.78+.07*energy,.57]];
-    if (kind === "pet" || kind === "rest") return [[side*.40,1.44,.12],[side*.26,1.47,.43]];
-    if (kind === "flower" || kind === "read" || kind === "lift") {
-      const height = kind === "lift" ? 2.26 : kind === "read" ? 1.83 : 2.07;
-      return [[side*.42,1.65,.22],[side*.23,height,.62]];
+    if (kind === "wave" && side === 1) {
+      return [[.69,1.94,.23],[.83+.12*energy,2.25+.10*energy,.60]];
     }
-    if (kind === "water" || kind === "pour") return [[side*.41,1.56,.22],[.32+side*.21,1.53+.08*energy,.66]];
-    if (kind === "place" || kind === "fold") return [[side*.41,1.49,.21],[side*.21,1.36+.10*energy,.56]];
+    if (kind === "cheer") return [[side*.68,1.98,.25],[side*(.79+.11*energy),2.34+.09*energy,.54]];
+    if (kind === "point") return side === 1 ? [[.68,1.82,.30],[.97,1.87,.63]] : [idleElbow,idleHand];
+    if (kind === "lift") return side === 1
+      ? [[.68,1.77,.30],[.83,2.04+.055*energy,.73]]
+      : [[-.49,1.52,.23],[-.26,1.53,.61]];
+    if (kind === "heart") return [[side*.47,1.54,.31],[side*.115,1.73+.04*energy,.75]];
+    if (kind === "pet" || kind === "rest") return [[side*.49,1.42,.22],[side*.265,1.39,.55]];
+    if (kind === "flower" || kind === "read") {
+      return [[side*.47,1.61,.31],[side*.18,kind==="flower"?1.75:1.64,.74]];
+    }
+    if (kind === "water" || kind === "pour") {
+      return [[side*.54,1.48,.27],[side*.26,1.43+side*.045*energy,.73 + side*.04]];
+    }
+    if (kind === "place" || kind === "fold") return [[side*.47,1.42,.28],[side*.20,1.29+.065*energy,.68]];
     if (kind === "talk" || kind === "ask") {
-      return side === 1 ? [[.49,1.59,.08],[.43,1.67+.13*energy,.45]] : [idleElbow,idleHand];
+      return side === 1 ? [[.52,1.56,.23],[.36,1.59+.11*energy,.63]] : [idleElbow,idleHand];
     }
     if (kind === "wave" || kind === "nod") return [idleElbow,idleHand];
-    return [[side*.43,1.52,.16],[side*.24,1.64+.10*energy,kind === "cup" || kind === "blanket" ? .90 : .62]];
+    const reach = kind === "cup" ? .86 : kind === "blanket" ? .80 : .70;
+    return [[side*.48,1.51,.28],[side*(kind==="tea"||kind==="cup"?.165:.205),1.57+.07*energy,reach]];
   }
 
   function arm(root, side, skin, fabric, sway) {
-    const shoulder = [side*.36,1.86,.012];
-    const idleElbow = [side*.49,1.49+.016*sway,.065];
-    const idleHand = [side*.49,1.25+.030*sway,.14+.019*sway];
+    const shoulder = [side*.345,1.84,.055];
+    const idleElbow = [side*.51,1.49+.014*sway,.147];
+    const idleHand = [side*.50,1.25+.025*sway,.218+.018*sway];
     const elbow = [...idleElbow];
     const hand = [...idleHand];
     for (const motion of moods) {
-      const [e,h] = reachPose(side, idleElbow, idleHand, motion);
-      for (let axis=0;axis<3;axis++) {
+      const [e,h] = reachPose(side,idleElbow,idleHand,motion);
+      for (let axis=0; axis<3; axis++) {
         elbow[axis]+=(e[axis]-idleElbow[axis])*motion.weight;
         hand[axis]+=(h[axis]-idleHand[axis])*motion.weight;
       }
     }
-    bar(root, shoulder, mix(shoulder,elbow,.68), .153, fabric);
-    bar(root, mix(shoulder,elbow,.68), elbow, .108, skin);
-    bar(root, elbow, hand, .091, skin);
-    ball(root, hand, [.104,.112,.079], skin, 0,0,-side*.23);
-    const wave = side === 1 ? blendMotion(m=>m.kind === "wave" ? 1:0) : 0;
-    if (wave > .015) {
-      ball(root, [hand[0]-.076*wave,hand[1]+.015*wave,hand[2]+.048*wave], [.041*wave,.050*wave,.037*wave], skin,0,0,.55);
+    // Both ends of the forearm stay beyond the same clearance plane.
+    // Their connecting segment then stays clear when two poses blend.
+    for (const joint of [elbow,hand]) {
+      joint[0]=side*Math.max(side*joint[0],.108);
+      joint[2]=Math.max(joint[2],.651-Math.abs(joint[0]));
     }
+    const cuff = mix(shoulder,elbow,.56);
+    bar(root, cuff, elbow, .102, skin);
+    bar(root, elbow, hand, .087, skin);
+    ball(root, elbow, [.095,.097,.091], skin);
+    const palm = multiply(root, transform(hand,[1,1,1],0,0,-side*.18));
+    ball(palm, [0,0,0], [.093,.115,.079], skin);
+    const wave = side === 1 ? blendMotion(m=>m.kind==="wave"?1:0) : 0;
+    if (wave > .012) ball(palm, [-.058,.017,.035], [.046*wave,.063*wave,.041*wave], skin,0,0,.60);
+    bar(root, shoulder, cuff, .131, fabric);
     return hand;
   }
 
@@ -1224,46 +1267,45 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report, onFra
     if (total>1) for (const motion of moods) motion.weight/=total;
   }
 
-  function gift(root, left, right, active, time, pose) {
-    if (!["tea","cup","flower","water","rest","blanket","heart","cheer","pet"].includes(active)) return;
-    const center = mix(left, right, .5);
-    const size = Math.max(.004,ease(pose*2.2));
-    root = multiply(root, transform(center,[size,size,size]));
-    const [x,y,z] = [0,0,0];
-    if (["tea","cup"].includes(active)) {
-      cup(root, [x,y+.11,z+.10], "#f7dc9a");
-      for (let i = 0; i < 4; i += 1) {
-        const p = softMotion ? i/4 : (time*.60 + i/4) % 1;
-        ball(root, [x+Math.sin(p*5+i)*.05,y+.32+p*.31,z+.11], [.026,.044,.024], "#fff5de",0,0,0,.8);
-      }
+  const freeProps = { tea:"mug", cup:"mug", flower:"bouquet", water:"water", blanket:"cloth" };
+
+  function handObject(root, left, right, time, dt) {
+    const wanted = action && time < action.start+action.duration && action.prop !== null && (action.prop ?? freeProps[action.kind]);
+    if (wanted && (!carried || (carried.motion!==action && carried.size < .013))) {
+      carried = { id:wanted, kind:action.kind, motion:action, size:0 };
     }
-    if (active === "flower" || active === "water") {
-      if (active === "flower") {
-        flower(root,x-.09,y-.13,z+.11,"#f4a487",.38);
-        flower(root,x+.08,y-.12,z+.11,"#ffe59c",.30);
-      } else {
-        cup(root,[x+.06,y+.09,z+.11],"#a2c4bd");
-        for (let i = 0; i < 5; i += 1) {
-          const p = softMotion ? i/5 : (time*1.22 + i*.17)%1;
-          ball(root,[x+.24+p*.28,y+.17-p*.73,z+.14+p*.10],[.034,.05,.035],"#92d0ce",0,0,0,.55);
-        }
-      }
+    if (!carried) return;
+    const keep = !!wanted && carried.id===wanted && carried.motion===action;
+    const goal = keep ? ease(carried.motion.weight*1.28) : 0;
+    carried.size += (goal-carried.size)*(1-Math.exp(-dt*(keep?12:15)));
+    if (carried.size<.012) {
+      if (!keep) carried=null;
+      return;
     }
-    if (active === "rest" || active === "blanket") {
-      shape(root, box, [x,y-.11,z+.03], [.31,.06,.23], "#d5a1a0", .30,0,-.09);
-      shape(root, box, [x,y-.062,z+.03], [.29,.028,.06], "#eac5ab", .30,0,-.09);
+    const { id,kind,size } = carried;
+    const center = kind==="lift" ? [...right] : mix(left,right,.5);
+    center[1] += kind==="lift" ? .115 : id==="cloth" ? -.012 : .065;
+    // Only one prop follows the hands, in the character's own coordinates.
+    center[2] = Math.max(kind==="lift" ? .78 : .60,center[2]+(id==="cloth" ? .12 : .064));
+    if (kind==="lift") center[0]+=.09;
+    if (id==="bouquet") {
+      flower(multiply(root,transform(center,[size,size,size])),0,-.07,0,"#f4a487",.37);
+    } else {
+      sceneProp(center,id,size*(id==="cloth"?1.16:1.02),id==="mug"?-.19:.14,root,kind==="water" ? -.31*size : .06);
     }
-    if (["heart","cheer","pet"].includes(active) && pose > .01) {
-      for (let i = 0; i < 5; i += 1) {
-        const theta = i * tau / 5 + (softMotion ? 0 : time*.7);
-        const p = [Math.cos(theta)*(.72 + pose*.38),2.28+Math.sin(theta)*(.65+pose*.22),.82];
-        bar(root, [p[0]-.055,p[1],p[2]], [p[0]+.055,p[1],p[2]], .021, "#ffe7a2");
-        bar(root, [p[0],p[1]-.089,p[2]], [p[0],p[1]+.089,p[2]], .021, "#ffe7a2");
+    if (kind==="tea"||kind==="cup"||kind==="water") {
+      for (let i=0;i<3;i++) {
+        const p = softMotion ? i/3 : (time*.68+i/3)%1;
+        const water = kind==="water";
+        const radius = .023*size*Math.sin(Math.PI*(.09+p*.82));
+        ball(root,[center[0]+(water?.17+p*.11:Math.sin(p*4+i)*.035),
+          center[1]+size*(water?.08-p*.44:.18+p*.25),center[2]+.04],
+          [radius,radius*1.7,radius], water?"#92d0ce":"#fff5de",0,0,0,.69);
       }
     }
   }
 
-  function character(time) {
+  function character(time,dt) {
     const a = getAppearance();
     const sway = softMotion ? 0 : Math.sin(time*1.48)+.25*Math.sin(time*2.31);
     const hop = softMotion ? 0 : blendMotion(m=>m.kind === "cheer" ? Math.max(0,m.energy)*.17 : 0);
@@ -1282,26 +1324,19 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report, onFra
       ball(root, [side*.19,.134+lift,.112], [.181,.134,.272], "#835c46", lift,side*.08);
       ball(root, [side*.19,.203+lift,.159], [.15,.035,.105], "#aa7a51", lift,side*.08);
     }
-    shape(root, skirt, [0,.98,0], [.56,.52,.36], fabric, 0,0,.021*sway-.065*blendMotion(m=>m.energy));
-    ball(root, [0,1.64,0], [.414,.453,.333], "#f8e5c5");
-    ball(root, [0,1.56,.01], [.392,.347,.347], fabric);
-    ball(root, [0,2.027,0], [.156,.21,.155], skin);
+    // Both sections share the same silhouette, seam ring and vertex normals.
+    shape(root,dress,[0,0,0],[1,1,.84],fabric);
+    shape(root,blouse,[0,0,0],[1,1,.84],"#f5e5c9");
+    ball(root,[0,2.045,0],[.143,.15,.142],skin);
     for (const side of [-1,1]) {
-      ball(root, [side*.194,1.93,.227], [.092,.21,.073], trim, 0,side*.13,-side*.17);
-      ball(root, [side*.186,1.75,.335], [.037,.043,.022], "#f6cf79");
+      ball(root,[side*.138,1.787,.291],[.058,.127,.020],trim,0,side*.39,-side*.24);
+      ball(root,[side*.157,1.709,.303],[.033,.035,.015],"#f6cf79",0,side*.32);
     }
-    ball(root, [0,1.59,.343], [.143,.115,.039], trim);
-    ball(root, [0,1.64,.378], [.115,.032,.012], "#d2daba");
+    ball(root,[0,1.48,.293],[.109,.063,.018],trim);
     const left = arm(root, -1, skin, "#f8e5c5", sway);
     const right = arm(root, 1, skin, "#f8e5c5", sway);
     face(root, a, time, sway);
-    for (const motion of moods) {
-      gift(root, left, right, motion.kind, time, motion.weight);
-      if (motion.prop && ["read","lift","reach","fold"].includes(motion.kind)) {
-        const center = mix(left,right,.5);
-        sceneProp([center[0],center[1]+.07,center[2]+.06],motion.prop,Math.max(.005,ease(motion.weight*2)*.73),.24);
-      }
-    }
+    handObject(root,left,right,time,dt);
   }
 
   gl.enable(gl.DEPTH_TEST);
@@ -1342,7 +1377,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report, onFra
     const tracked = targetLook[0] === 0 && targetLook[1] === 0 ? idle : targetLook;
     gaze = mix(gaze, tracked, softMotion ? 1 : 1-Math.exp(-dt*8.5));
     setting(time);
-    character(time);
+    character(time,dt);
     onFrame?.(project);
     request = requestAnimationFrame(frame);
   }
@@ -1369,6 +1404,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report, onFra
       targetYaw = scene === "play" ? .11 : .13;
       zoom = 1;
       action = null;
+      carried = null;
     },
     rotate(delta) {
       if (scene === "play") targetYaw = Math.max(-.59, Math.min(.59, targetYaw + delta));
@@ -1440,16 +1476,16 @@ const icons = {
 };
 const tools = {
   give: [
-    { id: "tea", icon: "cup", label: "递热茶", hint: "点小满，把热茶递给她", line: "小满捧住茶杯，暖了暖手。", duration: 2.9 },
-    { id: "flower", icon: "flower", label: "送朵花", hint: "点小满，把花送给她", line: "她把花凑近闻了闻，笑了起来。", duration: 2.7 },
-    { id: "water", icon: "water", label: "一起浇花", hint: "点小满，和她一起浇花", line: "小满端起水杯，土一点点湿了。", duration: 2.8 },
-    { id: "heart", icon: "heart", label: "给她打气", hint: "点小满，给她打气", line: "小满挺直背，冲你笑了笑。", duration: 2.5 }
+    { id: "tea", icon: "cup", label: "递热茶", hint: "点小满，把热茶递给她", line: "「哇，正好。姐，你那杯我也倒了。」", duration: 2.9 },
+    { id: "flower", icon: "flower", label: "送朵花", hint: "点小满，把花送给她", line: "「这朵给我啊？我找个酸奶瓶插上。」", duration: 2.7 },
+    { id: "water", icon: "water", label: "一起浇花", hint: "点小满，和她一起浇花", line: "「够啦够啦，咱养花又不是养鱼。」", duration: 2.8 },
+    { id: "heart", icon: "heart", label: "给她打气", hint: "点小满，给她打气", line: "「你再说一遍，我录下来明早听。」", duration: 2.5 }
   ],
   receive: [
-    { id: "cup", icon: "cup", label: "喝她的茶", hint: "点小满，接过她的热茶", line: "「我给你留了一杯。慢慢喝。」", duration: 2.9 },
-    { id: "rest", icon: "moon", label: "陪我歇歇", hint: "点小满，请她陪你歇一会儿", line: "「我陪你。先在这儿坐一会儿。」", duration: 3.4 },
-    { id: "cheer", icon: "spark", label: "给我打气", hint: "点小满，让她给你打气", line: "「先做得到的一小步，我陪着你。」", duration: 2.8 },
-    { id: "blanket", icon: "blanket", label: "给我毯子", hint: "点小满，接过她拿来的毯子", line: "「窗边有风，给你披上。」", duration: 3 }
+    { id: "cup", icon: "cup", label: "喝她的茶", hint: "点小满，接过她的热茶", line: "「黄杯子是你的。放心，这回没给你加一勺糖。」", duration: 2.9 },
+    { id: "rest", icon: "moon", label: "陪我歇歇", hint: "点小满，请她陪你歇一会儿", line: "「挪挪，我也坐。咱俩先谁都不动。」", duration: 3.4 },
+    { id: "cheer", icon: "spark", label: "给我打气", hint: "点小满，让她给你打气", line: "「姐，做不完就分我一点。总得有件我能帮你干的吧。」", duration: 2.8 },
+    { id: "blanket", icon: "blanket", label: "给我毯子", hint: "点小满，接过她拿来的毯子", line: "「毯子往你那边一点。哎，给我留个角。」", duration: 3 }
   ]
 };
 const sliders = ["cheeks", "spacing", "eyeSize", "chin", "nose", "lipWidth"];
@@ -1571,6 +1607,7 @@ function scene(next, focus = false) {
   el("create-panel").hidden = next !== "create";
   el("play-panel").hidden = next !== "play";
   el("edit").hidden = next !== "play";
+  el("enter").textContent = save.entered ? "保存外貌，回小屋" : "一起回小屋";
   canvas.tabIndex = next === "play" ? 0 : -1;
   if (next === "play") canvas.setAttribute("role", "button");
   else canvas.removeAttribute("role");
@@ -1584,7 +1621,7 @@ function scene(next, focus = false) {
     renderPlant();
     if (focus) {
       engine?.play("wave", 2.5);
-      showReply("「进来坐吧，我把窗打开了。」");
+      if (!save.story || (!save.story.chapter && !save.story.beat)) showReply("「姐，进来坐。你拖鞋在门后。」");
     }
   }
   onSceneChange(next);
@@ -1822,7 +1859,7 @@ function bubbleLine(node, value) {
   node.textContent = named(typeof value === "function" ? value(story.marks) : value);
 }
 
-function voice(pose, length = 2.65, prop) {
+function voice(pose, length = 2.65, prop = null) {
   engine?.play(pose, length, prop);
   engine?.speak(Math.min(3.3, length*.8));
 }
@@ -1892,9 +1929,9 @@ function renderStory({ animate = false, announce = false } = {}) {
       })));
     }
   }
-  if (finished) line = "今晚已经到了晚安的时候。你还可以留在小屋，用窗边的两把椅子慢慢坐一会儿。";
-  speaker.dataset.voice = beat.narrator && !finished ? "narrator" : "ta";
-  speaker.textContent = speaker.dataset.voice === "narrator" ? "小屋里" : named("小满");
+  if (finished) line = "姐，明早记得叫我。你要还不困，就把灯留着吧，客厅坐多久都行。";
+  speaker.dataset.voice = beat.exchange && !finished ? "exchange" : beat.narrator && !finished ? "narrator" : "ta";
+  speaker.textContent = speaker.dataset.voice === "exchange" ? "你和"+named("小满") : speaker.dataset.voice === "narrator" ? "小屋里" : named("小满");
   bubbleLine(el("story-line"), line);
   const task = beat.type === "task" && !finished;
   el("task-guide").hidden = !task;
@@ -2044,7 +2081,7 @@ function putPiece(index,target,keyboard) {
   persist();
   renderStory({ animate:true });
   nudge(piece.reply);
-  voice(piece.pose,2.85,piece.id);
+  voice(piece.pose,2.85,target==="hands"?piece.id:null);
   if (keyboard) {
     (nextBeat.hidden ? dock.querySelector("button:not(:disabled)") : nextBeat)?.focus({preventScroll:true});
   }
