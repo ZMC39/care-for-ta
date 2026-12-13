@@ -210,12 +210,115 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
   .stage-instruction { font-size: .75rem; }
   .orbit button { min-width: 36px; }
 }
+
+.top-options { display: flex; gap: 7px; }
+.game[data-screen="play"] { grid-template-columns: minmax(0,1fr) minmax(330px,415px); align-items: start; }
+.game[data-screen="play"] .stage { position: sticky; top: 10px; min-height: min(670px, max(510px, calc(100svh - 110px))); }
+.game[data-screen="play"] .stage::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0;
+  background: radial-gradient(ellipse at 47% 36%, #bbb28a, #798f83 52%, #364f54 98%);
+  transition: opacity .8s ease;
+}
+.game[data-screen="play"] .stage[data-tone="dusk"]::before { opacity: .55; }
+.game[data-screen="play"] .stage[data-tone="garden"]::before { opacity: .42; }
+.game[data-screen="play"] .stage[data-tone="night"]::before { opacity: .87; }
+.game[data-screen="play"] .stage[data-tone="calm"]::before { opacity: 1; }
+.story-pane { margin-top: 19px; }
+.story-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .82rem; color: #42564a; }
+.story-progress { display: flex; gap: 5px; }
+.story-progress span { width: 14px; height: 5px; background: #d4d5bc; border-radius: 7px; }
+.story-progress span[data-state="done"] { background: #9fac81; }
+.story-progress span[data-state="now"] { width: 22px; background: #47664d; }
+.story-pane h2 { color: #304735; font: 700 clamp(1.12rem, 2.05vw, 1.43rem)/1.45 var(--serif); margin: 10px 0; }
+.story-dialogue {
+  min-height: 160px; padding: 12px 14px 14px; background: #fff9e9;
+  border: 1px solid #dfdfc3; border-left: 3px solid #8aab78; border-radius: 12px;
+}
+#story-speaker, .initiative-title { font-size: .83rem; color: #536852; font-weight: 750; }
+#story-line { margin: 5px 0 0; color: #273e33; font-size: 1rem; line-height: 1.83; }
+.story-next, .story-choice {
+  display: block; min-height: 43px; width: 100%; border: 1px solid #9baa89; border-radius: 10px;
+  padding: 8px 12px; text-align: left; font-weight: 650; font-size: .94rem; background: #f4f5df;
+}
+.story-next { background: #3b5c44; color: #fff8e9; text-align: center; margin-top: 11px; }
+.story-next:hover { background: #4e7356; }
+.story-choice:hover { background: #e7edcf; }
+.choice-list { display: grid; gap: 6px; }
+.choice-list:not(:empty) { margin-top: 8px; }
+.task-guide { margin-top: 10px; padding: 7px 11px; background: #e9edda; border-radius: 10px; font-size: .875rem; }
+.task-guide p { margin: 4px 0; }
+#task-list { list-style: none; margin: 6px 0 7px; padding: 0; display: grid; gap: 3px; }
+#task-list li::before { content: "○"; color: #64765d; display: inline-block; width: 1.25em; }
+#task-list li.is-done::before { content: "✓"; color: #375f40; }
+#task-reply:not(:empty) { padding-top: 6px; border-top: 1px solid #cad1b5; }
+.scene-dock {
+  position: absolute; z-index: 3; bottom: 68px; left: 50%; transform: translateX(-50%);
+  max-width: calc(100% - 18px); display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: #203830e8; color: #fff7dd; padding: 5px; border: 1px solid #fff1cf92; border-radius: 13px;
+}
+.scene-item {
+  display: flex; min-height: 43px; min-width: 64px; align-items: center; justify-content: center; gap: 4px;
+  border: 1px solid #9eaa86; border-radius: 9px; padding: 3px 6px; touch-action: none; cursor: grab;
+  background: #f9f0d6; color: #2b4436; font-size: .82rem; white-space: nowrap;
+}
+.scene-item svg, .drag-preview svg { width: 19px; height: 19px; flex: none; }
+.scene-item[aria-pressed="true"] { background: #f6d98e; border-color: #ffd874; box-shadow: inset 0 0 0 1px #a87a40; }
+.scene-item.is-done { opacity: .62; cursor: default; }
+.drop-spots { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.drop-zone {
+  position: absolute; transform: translate(-50%,-50%); pointer-events: auto; touch-action: none; white-space: nowrap;
+  border: 1px dashed #576b4c; padding: 5px 8px; min-height: 38px; border-radius: 15px;
+  font-size: .82rem; font-weight: 750; background: #fff3d7ec; color: #293f32;
+  box-shadow: 0 2px 9px #263b3a44;
+}
+.drop-zone::before { content: "◇"; margin-right: 4px; }
+.drop-zone.is-candidate { border-color: #94703c; background: #ffe6aa; }
+.drop-zone.is-hovered { box-shadow: 0 0 0 4px #ffe7a887; background: #ffdb83; }
+.drop-zone:disabled { pointer-events: none; opacity: .68; }
+.drag-preview {
+  position: fixed; z-index: 20; pointer-events: none; transform: translate(-50%,-50%);
+  display: flex; align-items: center; gap: 5px; color: #283f32; background: #fbe7ab;
+  padding: 8px 11px; border-radius: 10px; border: 1px solid #8a713f; box-shadow: 0 6px 25px #28372b4a;
+}
+.stage:has(.scene-dock:not([hidden])) .toast { bottom: 123px; }
+.initiative { margin-top: 13px; padding: 9px 11px; border-radius: 12px; background: #ece6c9; border: 1px solid #dfd3a9; }
+.initiative p { margin: 5px 0 7px; }
+.text-button { border: 1px solid #bec7a7; border-radius: 8px; background: #f0efda; color: #34523b; padding: 6px 10px; font-size: .875rem; }
+.free-play { margin-top: 14px; border-top: 1px solid #d9dec2; padding-top: 9px; }
+.free-play summary { cursor: pointer; font-weight: 700; font-size: .93rem; margin-bottom: 9px; }
+.free-play .tool { min-height: 70px; }
+.free-play .tool-icon { width: 32px; height: 32px; }
+.free-play .tool-icon svg { width: 21px; height: 21px; }
+.journal {
+  width: min(510px,calc(100vw - 22px)); max-height: 82svh; background: var(--cream); color: var(--green);
+  border: 1px solid #d6d9b7; border-radius: 20px; padding: 18px;
+}
+.journal::backdrop { background: #182d29ab; }
+.journal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.journal h2 { margin: 0; }
+.journal h3 { margin-bottom: 3px; }
+.journal p { margin-top: 3px; }
+@media(max-width: 780px) {
+  .game[data-screen="play"] .stage { top: 0; z-index: 4; min-height: clamp(290px, 62svh, 410px); width: 100%; }
+  .game[data-screen="play"] .play { width: 100%; }
+  .story-pane { margin-top: 14px; }
+  .story-dialogue { min-height: auto; }
+  .scene-dock { bottom: 55px; }
+  .stage:has(.scene-dock:not([hidden])) .toast { bottom: 108px; }
+  .scene-item { min-width: 60px; }
+}
+@media(prefers-reduced-motion: reduce) {
+  .game[data-screen="play"] .stage::before { transition: none; }
+}
 </style>
 </head>
 <body>
   <header class="top">
     <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>照顾 ta</span></div>
-    <button id="edit" class="top-action" type="button" hidden>调整外貌</button>
+    <div class="top-options">
+      <button id="journal-open" class="top-action" type="button" hidden>小屋手记</button>
+      <button id="edit" class="top-action" type="button" hidden>调整外貌</button>
+    </div>
   </header>
 
   <main id="app" class="game" data-screen="create">
@@ -232,6 +335,8 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
         <span class="toast-icon" aria-hidden="true">✦</span>
         <span id="reply"></span>
       </div>
+      <div id="drop-spots" class="drop-spots" aria-label="场景道具落点" hidden></div>
+      <div id="scene-dock" class="scene-dock" aria-label="可拖动道具" hidden></div>
       <div class="stage-bottom">
         <span class="stage-instruction" id="stage-instruction">拖动查看不同角度</span>
         <div class="orbit" aria-label="旋转视角">
@@ -264,7 +369,32 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 
     <section class="panel play" id="play-panel" aria-labelledby="play-title" hidden>
       <h1 id="play-title">小满的小屋</h1>
-      <p class="sub">点她打招呼，轻划头顶摸摸她。</p>
+      <section class="story-pane" id="story-pane" aria-labelledby="story-title">
+        <div class="story-heading">
+          <div id="story-progress" class="story-progress" aria-label="故事进度"></div>
+          <span id="story-count"></span>
+        </div>
+        <h2 id="story-title"></h2>
+        <div class="story-dialogue" aria-live="polite" aria-atomic="true">
+          <span id="story-speaker"></span>
+          <p id="story-line"></p>
+        </div>
+        <div id="choice-list" class="choice-list"></div>
+        <div id="task-guide" class="task-guide" hidden>
+          <p id="task-instruction"></p>
+          <ol id="task-list"></ol>
+          <p id="task-reply" role="status"></p>
+        </div>
+        <button id="next-beat" type="button" class="story-next" hidden>继续</button>
+      </section>
+      <aside id="initiative" class="initiative" aria-labelledby="initiative-title" hidden>
+        <span id="initiative-title" class="initiative-title"></span>
+        <p id="initiative-line" aria-live="polite"></p>
+        <div id="initiative-options" class="choice-list"></div>
+        <button id="initiative-dismiss" type="button" class="text-button">稍后聊</button>
+      </aside>
+      <details class="free-play">
+        <summary>在小屋里自由互动</summary>
       <fieldset class="modes">
         <legend class="sr-only">互动方向</legend>
         <label><input name="mode" type="radio" value="give" checked><span id="give-mode">照顾她</span></label>
@@ -274,15 +404,232 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
       <div class="plant-progress" aria-live="polite">
         <span id="plant-icon" aria-hidden="true"></span><span id="plant-note"></span>
       </div>
+      </details>
     </section>
   </main>
+  <div id="drag-preview" class="drag-preview" aria-hidden="true" hidden></div>
+  <dialog id="journal" class="journal" aria-labelledby="journal-title">
+    <div class="journal-head"><h2 id="journal-title">小屋手记</h2><form method="dialog"><button type="submit" class="text-button">关闭</button></form></div>
+    <div id="journal-content"></div>
+  </dialog>
   <noscript><p class="noscript">请启用 JavaScript 来玩《照顾 ta》。</p></noscript>
   
   
 <script>
 "use strict";
 
-window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
+const objects = {
+  mug: ["空杯", "cup", "#f3db9d"], leaves: ["茶叶罐", "leaf", "#668d68"],
+  kettle: ["小茶壶", "cup", "#9ebfba"], towel: ["干毛巾", "blanket", "#eac5a9"],
+  envelope: ["旧信封", "letter", "#eddbad"], book: ["画本", "book", "#839d7d"],
+  scrap: ["半张图", "letter", "#eed3a6"], hook: ["木夹", "spark", "#bd8f59"],
+  string: ["牵引绳", "thread", "#deaa71"], lantern: ["纸灯", "lamp", "#efc47a"],
+  seed: ["种子", "leaf", "#a27c51"], soil: ["小铲土", "leaf", "#bb845b"],
+  water: ["清水", "water", "#a4c8bd"], ribbon: ["布带", "thread", "#78aa9a"],
+  cloth: ["小毯子", "blanket", "#d1a5ab"], note: ["便签", "letter", "#efd6a0"],
+  tag: ["木牌", "letter", "#d6ac76"], saucer: ["杯垫", "sun", "#ac875f"],
+  lamp: ["窗灯", "lamp", "#f1bf79"], card: ["写好的信", "letter", "#f3dfaf"]
+};
+
+const destinations = {
+  table: { label: "摆到桌上", place: "桌上", point: [-1.88,.96,.54] },
+  sill: { label: "放到窗台", place: "窗台", point: [1.18,1.39,-1.20] },
+  plant: { label: "放进花盆", place: "花盆", point: [2.03,.94,.88] },
+  lamp: { label: "挂到灯架", place: "灯架", point: [-1.61,2.42,-1.10] },
+  basket: { label: "收进篮子", place: "篮子", point: [-1.22,.52,1.14] },
+  hands: { label: "递到手里", place: "她手边", point: [.12,1.90,.92] }
+};
+
+const say = (text, pose = "talk") => ({ type: "say", text, pose });
+const lookAt = (text) => ({ type: "say", text, narrator: true });
+const ask = (text, key, ...options) => ({ type: "ask", text, pose: "ask", key, options });
+const task = (text, ...pieces) => ({ type: "task", text, pose: "point", pieces });
+const piece = (id, target, pose, reply) => ({ id, target, pose, reply });
+
+const chapters = [
+  {
+    title: "雨把路灯藏起来了", weather: "傍晚 · 有雨", tone: "rain",
+    note: "两只杯子碰了一下。她给你留了背风的那把椅子。",
+    beats: [
+      say("你来啦。进来一点，伞靠门就好，地板湿了我会擦。刚才巷尾那盏路灯没有像平时那样亮，我一直盯着看，以为多看一会儿它就会记起来自己该做什么。你愿意在这儿陪我坐坐？", "wave"),
+      lookAt("雨打在窗玻璃上，沿着木格分成两股。窗台放着一枚倒扣的铜铃。小满把原来朝窗的椅子转向你，又伸手摸了摸椅面，好像要先确认它够暖。"),
+      ask("我刚才连说了这么多。你今天呢？想说一点也行。你要是想先进来暖暖，我就当你已经和我打过招呼了。", "arrival",
+        ["有点累，想先坐一会儿", "好。我在这里烧水，你先靠一会儿。需要我时就叫我，我们今天不用抢在什么之前把事情做完。"],
+        ["想听你说路灯的事", "那我从最早的讲起。窗台放铜铃，是给我和隔壁的人约好的暗号。平时等路灯亮，我们就各敲一下铃，隔着雨也知道对方到家了。"]),
+      say("住在隔壁的人搬走好几天了，窗台还是我原来布置的样子。路灯也许只是被雨打坏了。我今天却有一点分不清，自己是在等一盏灯，还是在等一句熟悉的回答。", "rest"),
+      task("先帮我把茶备好吧。空杯和小茶壶摆到桌上，湿毛巾先收进篮子。看见合适的位置再松手，也可以先点道具再点位置。",
+        piece("mug","table","reach","我用指背碰一下杯壁。还凉着，等会儿先拿热水暖一暖。"),
+        piece("kettle","table","tea","壶嘴朝里，免得经过的人碰到。水开了以后你先倒，我帮你扶着杯托。"),
+        piece("towel","basket","fold","留一点边在外面，等屋里暖了我再把它搭起来晾。")),
+      ask("杯子只有一个，柜上还有一只矮碗。矮碗散热快，杯子暖手。你觉得哪只该给我？", "cup",
+        ["你拿杯子，我用矮碗", "好，那我用它暖暖手。你的矮碗我倒少一点，凉了还能续。一会儿想换，告诉我呀。"],
+        ["我们轮着用杯子", "轮到谁就谁捧着，好像把暖手石递来递去。那你先。刚从外面进来的人有优先权。"]),
+      say("楼下修车棚的阿姨教我，水刚烧开时别立刻倒进杯子。等它不再咕嘟咕嘟生气。我试过了，其实茶汤变化不大，但等那几秒的时候，我也会一起冷静一点。", "tea"),
+      say("你能不能帮我找一封信？我早上把它塞在画本下面，信封上没有写地址。我还在想，是拿它寄出去，还是先念给一个愿意听的人。"),
+    ]
+  },
+  {
+    title: "抽屉里的旧地图", weather: "傍晚 · 雨声变轻", tone: "rain",
+    note: "画本里夹着一张旧巷子图。有人在窗子旁打了个小小的问号。",
+    beats: [
+      say("书架底下有个抽屉，一拉出来就全是纸。以前我嫌一张单子的背面太空，就在上面画走过的路。后来我把巷子的每个拐角都画进去了，唯独这扇窗，总画成一个空方框。", "point"),
+      task("把画本和半张图摊到桌上，旧信封递给我。半张图的边已经卷了，先别捏那个角。",
+        piece("book","table","read","好，画本打开了。你看封面那个凹坑，是我把书压在掉到地上的一粒豌豆上留下的。"),
+        piece("scrap","table","reach","这张放平之后像一条鱼。尾巴的位置就是我第一次见到她的拐角。"),
+        piece("envelope","hands","read","信封很轻。里面放了三张纸，只有第一张写了字。我每到第二张就不知道该怎么写下去。")),
+      say("信的开头是：你家的窗子黑下来以后，我还会准时往那里看。我当时写完这句就折起来，第二天读，觉得好像在怪她搬走。她走之前其实来敲过门，是我那天把音乐放太大了。", "rest"),
+      ask("你觉得我要是接着写，第二句可以怎么开头？我想说真的话，也想让收到的人读完不必反过来安慰我。", "letter",
+        ["我很想你，想知道你到家没有", "那我就直说想你。问她到家没有，和要求她给我一个交代，中间其实隔着一整条愿意等的街。"],
+        ["今天，我把我们走过的地方画下来了", "先写一件今天确实发生的事。她读到这行能看见地图。要是她也想那条街，我们有的是别的话可以慢慢补。"]),
+      lookAt("地图上有修车棚和一棵歪榆树，还有一个比房子画得更大的圆。圆里只有两点墨水。你把纸转过来，小满才发现那两点是她画给窗台的两把椅子。"),
+      say("她以前总把左边那把坐得乱晃，修了也没好。我以为等有空了可以换新的，后来才知道她专门喜欢会晃的椅子。她说坐着也有一种偷偷荡秋千的感觉。", "cheer"),
+      say("仔细看，纸被撕掉的那边原来画着路灯。我们还是能把缺的部分留着。今天先补一点照得到的地方。从窗台开始怎么样？我有个纸灯，底下的绳子断了。", "point"),
+    ]
+  },
+  {
+    title: "给窗台挂一盏纸灯", weather: "薄暮 · 风从窗缝进来", tone: "dusk",
+    note: "纸灯挂上了。你们给第一位看到它的人留了一个约定。",
+    beats: [
+      say("纸灯是去年过冬时糊的。我学人家在灯里面写字，结果写得太靠边，打开以后读成了七个挤在一起的‘家’。现在放亮了看，还是稍微歪一点才有意思。", "point"),
+      lookAt("木夹一开一合，咔嗒一声。灯纸有三道很浅的旧折痕。你把散开的绳绕好时，小满拢住纸灯空荡的肚子，让它不会被从窗缝钻进来的风推跑。"),
+      task("木夹和纸灯挂到灯架，牵引绳递给我。你只要看准亮起的地方，我来扶纸。",
+        piece("hook","lamp","place","夹稳了。我等你松手再碰另一边，这样灯架不会跟着转。"),
+        piece("string","hands","fold","我打一个能解开的结。下次想挪位置，还可以把它打开重新绑。"),
+        piece("lantern","lamp","lift","风过来的时候它轻轻点了个头。现在可以松手了，它自己站得住。")),
+      say("以前那盏路灯亮起来，整条街都能看见。我们这盏只能照到窗台和墙上那两个很小的三角形。隔壁的人走远了，从她的新家肯定看不到。但现在从这里过的人，会先看到它。", "rest"),
+      ask("第一眼看到纸灯的人，也许正好很想知道有没有地方可以歇脚。要是那个人再走近一点，你想让窗边的记号说什么？", "light",
+        ["这里有位置，可以坐一会儿", "写在稍低一点的位置，这样小孩也能看到。是把椅子给路过的人留出来，我喜欢。"],
+        ["路滑，记得慢慢走", "那我把纸条朝向石阶。下雨路滑，谁听到这么一句都能少摔一跤。"]),
+      say("窗玻璃上多出来一个小倒影。等会儿人只要站在外面，也能看出来屋里这个人正在帮另一个人扶灯。我不知道这是不是我以前觉得最美的那种地方，反正我想多看看。", "heart"),
+      say("你的手冷吗？我看你刚才伸得比我远。过来坐吧，灯的事做完了。下一件可以只是一件很小的事，比如给盆里的东西浇一点水。"),
+    ]
+  },
+  {
+    title: "种一件明天还会在的事", weather: "薄暮 · 雨停了一阵", tone: "garden",
+    note: "一粒种子埋在旧花盆里。刚种好的东西，需要一段各自安静的时间。",
+    beats: [
+      say("我上午买菜时顺手拿了几粒种子。老板说包里混了两种，浇几天才看得出是什么。我想，如果种下去再天天掀开土看，它大概也会觉得这地方没人让它好好睡。", "point"),
+      say("这只旧花盆底下有裂口，是我小时候用剩的。我们把它放在窗台时记得垫碟子，下面的人就接不到一场从天而降的小雨。你小时候有没有以为，窗子上的花都是自己长出来的？", "ask"),
+      task("小铲土、种子和清水都往花盆里放。土先铺开，种子盖一层薄薄的，最后只浇一点点。",
+        piece("soil","plant","pour","土还是湿的，只铺到小铲尖的位置。你给下面留了缝，根以后能往里钻。"),
+        piece("seed","plant","reach","那一粒很像睡着时握着的拳头。放好了，我把土拨下来给它盖住。"),
+        piece("water","plant","water","可以了。窗外已经下了一天雨，这盆也有自己的一小场。")),
+      ask("我的习惯是每天起床都去看一次，有东西长慢了，我就会怀疑自己照顾得不好。你会给它怎样的时间？", "seed",
+        ["每天看一眼，其他时候让它睡", "那我们只在早上看。要是没发芽，就顺手摸摸土、看看天，再去做别的。"],
+        ["给自己也留一个不用检查的日子", "能把观察留到后天，也是一件事。明天早上我先吃饭，暂且不站在这里等一个答案。"]),
+      lookAt("小满用拇指在盆边抹掉一点浮泥。窗外的地面被冲得发亮，盆口仍然只是一层颜色很深的土。你们给它各留了一个指尖宽的位置。"),
+      say("种子没发芽之前，我有点想把花的样子画在木牌上。画完又怕它长来跟牌子上不一样，好像已经在等它给我一个预想好的模样。留一块空木牌，可能更合适。"),
+      say("你也可以把今天留一点空白。晚上想不起自己做成了什么时，我会去摸一下花盆。它在那里，说明有一件事我做过，剩下的可以交给以后。", "heart"),
+    ]
+  },
+  {
+    title: "换你坐背风的椅子", weather: "入夜 · 窗子有点凉", tone: "night",
+    note: "她把毯子给了你，也问你想安静坐着，还是想一起找个小办法。",
+    beats: [
+      say("现在我要把刚才那把椅子给你。靠近玻璃的位置更凉，我刚才太忙，一直没问你坐得舒服不舒服。你可以把手搁在扶手上，我把毯子抖开一点。", "blanket"),
+      lookAt("她把灯挪近一点。两只手举到一半时，忽然停下来问你先想盖腿还是披肩。她等你点头，才顺着你的方向把没掖好的布边叠起来。"),
+      task("小毯子可以递到她手边，她会搭在你够得着的地方。把空出来的杯垫放回桌上，布带收进篮子。",
+        piece("cloth","hands","blanket","冷的话先盖膝盖。要是你想自己来，我把边角放在扶手上。"),
+        piece("saucer","table","place","杯子离桌边有一指宽就好。你不用伸着手去够它，坐下来也能拿到。"),
+        piece("ribbon","basket","fold","收进去了，布带和毛巾在一起。等会儿想把毯子卷起来再拿。")),
+      ask("我能再问你一件事吗？今天如果有一段不太好过，你比较希望我听你说几句，还是陪你找一个能做的小动作？也可以把没说的留给自己。", "care",
+        ["先听我说一会儿", "好。你可以从最想说的那一小段开始，也可以停在中间。我先不猜后面会发生什么，等你说完自己的版本。"],
+        ["陪我找一个小动作", "我们先把脚踩实，再把杯子放到够得着的地方。就这些也行。做完以后，如果你还想坐一会儿，我会一起坐。"],
+        ["我想安静坐着", "那就安静坐着吧。我会把这盏灯留在低一点的亮度。等你想说话，再对我眨眨眼。"]),
+      say("小时候有人安慰我，会把整件事从头到尾讲成‘其实也没什么’。我后来学会另一种说法。‘原来那一小段你是那样过来的’，有时候我只需要有人说到这里。", "rest"),
+      say("我不知道把灯开好、把毯子叠好，能不能改变日子里发生的那些事。不过它们会变成你现在坐的这个地方。你抬起手的时候有东西接住，坐累了也可以往后靠。", "heart"),
+      say("我有点想写下今晚。写在只留给自己的那一张上，和要寄出去的信分开。等很久以后拿起来，纸还会记得我们真正说过什么。", "read"),
+    ]
+  },
+  {
+    title: "给今天做一张小小的地图", weather: "入夜 · 路边有水光", tone: "night",
+    note: "新地图上，值得记住的地方有了一枚只属于今晚的记号。",
+    beats: [
+      say("修车棚的阿姨说，路灯一时半会儿还没人来修。她不用等灯亮，能从一扇还开着的小卖部窗子辨出来哪里拐弯。我回头看我们的窗子，发现纸灯已经能从楼梯下面看见了。", "point"),
+      say("我以前画地图爱画那些不会挪动的东西，比如一棵树、一个很高的门牌。今晚我想画会变的东西。这杯茶过一会儿就凉，那把椅子一会儿也许会空，可我还是想给它们标一个位置。", "read"),
+      task("把画本摆回桌上，便签递给我，空木牌放到窗台。画本留给我们写东西，窗台上的木牌先不写内容。",
+        piece("book","table","read","第一页是一张旧路图。翻到最后一页，这里还能容下两把新画的椅子。"),
+        piece("note","hands","reach","这张纸没有格线。就算字写歪了，也没东西能拿它和标准比。"),
+        piece("tag","sill","place","留在靠窗那一头。天气好时，空木牌上会有一道横过来的光。")),
+      ask("你觉得今晚哪一处值得在地图上画一个圈？你可以选自己真的记得的那一点。", "memory",
+        ["第一次捧暖茶杯的掌心", "好，我画两道很圆的杯壁。那时你很安静，把热透过杯壁交给了手掌，也给这间屋子一点时间。"],
+        ["纸灯刚挂好时的倒影", "画两个有点歪的三角形。等以后我看到类似的倒影，可能会想起你隔着纸扶住了我。"],
+        ["毯子落下来时旁边还有人", "我画一片搭在椅子边的布。那是有人先问你想怎么被照顾，然后把决定留给你的地方。"]),
+      say("我把圈画得很浅，方便以后的你再添另一个。过了一段时间，这晚可能只记得一个细节，也可能会想起好几件原来以为自己忘了的事。都可以再来这张图上标。", "heart"),
+      say("你看，窗缝那边有亮一下又暗下来的东西。是修车棚阿姨的手电筒，她在照地上的落叶。我们等她走近，就把灯稍微挪到窗口来。", "wave"),
+      lookAt("手电的光扫过墙角，一瞬间照亮了纸条。小满没有马上说话。她等楼梯上传来清楚的脚步声，才把自己的窗子推开一条缝。"),
+    ]
+  },
+  {
+    title: "让走过的人也看见", weather: "夜里 · 巷口有人经过", tone: "night",
+    note: "楼下的人看见了窗边的灯，朝你们挥了挥手。",
+    beats: [
+      say("阿姨刚才在楼下抬了抬手。她说灯照得到木阶最上面那一级，她平时总会忘记那里比下面高。她把手电关了一下，和我说那一级她现在能看得清楚。", "wave"),
+      say("我有点不好意思，刚刚还想我们是不是白忙了一阵。她叫我以后风大的时候记得把灯收去一点，可别让一个要帮忙的东西反过来添麻烦。说完就急着回去吃饭了。", "cheer"),
+      task("把窗灯挪到窗台，木夹送上灯架。给她留一张便签，等风大的晚上用来提醒关窗。",
+        piece("lamp","sill","lift","灯靠里一点就稳了。现在我们从旁边看，光还落在那级台阶上。"),
+        piece("hook","lamp","place","再夹一下就好。我轻轻拽了一下，绳子没有顺着木头往外滑。"),
+        piece("note","hands","read","我写‘风大了，先顾好自己这扇窗’。贴的位置，早起不用特意找就看得见。")),
+      ask("我们把信再拿出来吧。我今天才想明白，自己偶尔也想回到过去，可我已经在学怎么坐在这间屋里了。信末尾，我还想讲一点现在的事。", "news",
+        ["告诉她窗台新挂了一盏灯", "我会写灯有旧折痕，风来的时候朝我们点头。她如果来，绕到小卖部旁边就能看见。"],
+        ["告诉她今晚有人陪你把茶喝完", "我会写，我刚把一杯茶暖热，也有人给我留了一杯。她读了，或许能想起那两把老椅子。"]),
+      say("把这段补上以后，我觉得信可以寄了。以前我以为要等自己想清楚很多事才有资格写。现在我写在今晚的纸上，只说清楚自己见到的这些。剩下还有以后。", "read"),
+      say("信可以明早才寄。现在不用找邮筒，路边还有积水。我们在屋里把尾声写一写，写完之后，还可以去窗边等风停一点。", "rest"),
+      lookAt("巷底有一辆自行车慢慢滚过去，车轮把水分开又合上。小满顺着那声音望向窗外，等它听不见了，才转回来问你要不要把这晚的最后一段留给自己。"),
+    ]
+  },
+  {
+    title: "把明天留给明天", weather: "夜深 · 窗边还亮着", tone: "calm",
+    note: "朋友的信和给自己的小纸条放在一起。今晚已经够了。",
+    beats: [
+      say("最后一张小纸条我打算夹在画本里。它过几天也许就皱了，可我喜欢纸上留下东西被用过、折过的样子。你要不要帮我决定哪句话该留在第一页？", "read"),
+      ask("写给明天的我们。明天有可能很忙，也可能只是一个普通的早晨。看到哪一句，你最想先照做？", "tomorrow",
+        ["醒来，先为自己留一杯水", "我把‘先’写大一点。喝水的时候什么都可以不用宣布，只要真的喝完一杯。"],
+        ["把大事缩成一件小事", "我把它旁边留空，好让明天自己填进去。只填一件也可以，那时你就知道先伸手够哪一样。"],
+        ["没写完的那一页，可以以后再续", "那我用半张纸记它。另一半先折住，等你回来，我们才知道接下去需要多大地方。"]),
+      task("把写好的信和杯垫摆到桌上，最后把窗灯挪回窗台。信明早带走，灯今晚先留在这里。",
+        piece("card","table","read","我把信放在杯垫旁边。醒来喝水时正好看得见它，你就不用在躺下以后再替我记一遍。"),
+        piece("saucer","table","place","杯垫放稳了。我们可以收走杯子，桌面原来放过它的地方还留得下一点温度。"),
+        piece("lamp","sill","lift","窗灯留在这里。等天亮，里面那一点暖黄就会被外面的天接过去。")),
+      say((marks) => {
+        const map = ["桌上那只热杯子","窗玻璃里那两个小倒影","椅子边垂下来的毯子"];
+        return "我会记得"+(map[marks.memory] ?? "在窗边画的地图")+"。刚进来时我还在等一盏灯自己记起亮起来的办法。现在想想，屋里很多东西是你放到我够得着的地方，我也放了一些到你那里。";
+      }, "heart"),
+      say((marks) => {
+        const words = ["先给自己留一杯水","只挑今天的一件小事","那一页以后再续"];
+        return "明天我们就试试"+(words[marks.tomorrow] ?? "给自己留一小会儿")+"。做完回来也行，没做到想来坐坐也行。今晚先坐到杯底的最后一点热气散掉吧。";
+      }, "blanket"),
+      lookAt("玻璃把你和小满的影子挨在一起。那个曾经被你们留空的方框里，有两把椅子，有一盏小灯，也有一株还不知道自己会长成什么样的种子。"),
+      say("谢谢你陪我把这段时间用完。晚上说晚安以后，什么都还可以留在它的位置上。窗边有你认识的光，哪天你想进来，门口也还会有地方放伞。晚安。", "wave"),
+    ]
+  }
+];
+
+const invitations = [
+  ["我听见窗子响了一下。你觉得像什么？", [
+    ["像有人轻轻敲门","那就让它敲完三下。也许是雨忘了我们已经进屋，想确认窗子里面还有人。"],
+    ["像一张纸在翻页","我也听到第二下比较轻。有一页翻过去了，剩下的可以等会儿再读。"]]],
+  ["你要不要选一把窗边的椅子？我发现从两边看的光不太一样。", [
+    ["挑暖一点的","暖的那把离茶壶近。你想喝的时候不用伸长手，我把杯子推到扶手边。"],
+    ["挑能看见外面的","那我把纸灯挪到另一侧。你的位置还看得到窗外，灯也有它自己的地方。"]]],
+  ["我画地图时把一家关着门的店也画了进去。你会留下它吗？", [
+    ["留着，等它开门时再来","我可以在边上画一条小路。路人经过看见关着门，也知道以后还能来。"],
+    ["把它留成一个空格","好。地图上有空格，后来经过的时候就可以重新看看，那儿现在是什么。"]]],
+  ["今天有一件小事情你挺擅长的。要不要我告诉你是哪件？", [
+    ["想听听","你在递东西之前会停一下。那个空隙让我有机会说现在能不能接住。"],
+    ["我也想夸你一件事","好，我愿意听。你可以挑和好不好看、做得对不对都没关系的一件。"]]],
+  ["我有点想打哈欠。要不我陪你一起松一下肩膀？", [
+    ["好呀","一起来。手肘搭在身边，停一会儿。等你想抬起来，我也会一起抬。"],
+    ["你先歇一会儿","那我靠好椅背。你在旁边坐着就行，我缓过来以后会自己起来。"]]],
+  ["我们要不要给窗外这一点天色起个简单的名字？", [
+    ["叫茶放凉的颜色","那是一种喝过以后、还有一点温热在手上的颜色。我下次泡茶时会记得。"],
+    ["叫留灯的颜色","我把它画到纸条上。等天色变成这样，窗台就知道什么时候可以亮一点了。"]]]
+];
+
+
+"use strict";
+
+window.CottageWorld = function CottageWorld(canvas, getAppearance, report, onFrame) {
   const gl = canvas.getContext("webgl", { alpha: true, antialias: true, powerPreference: "low-power" });
   if (!gl) throw new Error("无法启动 WebGL");
 
@@ -523,6 +870,12 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   let targetYaw = .13;
   let zoom = 1;
   let action = null;
+  let moods = [];
+  let pieces = [];
+  let partOfNight = 0;
+  let skyState = 0;
+  let talkUntil = 0;
+  let speech = 0;
   let lastFrame = 0;
   let request = 0;
   let contextLost = false;
@@ -582,6 +935,49 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     }
   }
 
+  function sceneProp(at, id, size = 1, angle = 0) {
+    const [,,color] = objects[id];
+    const root = transform(at, [size,size,size], 0, angle);
+    if (id === "mug" || id === "water" || id === "kettle" || id === "leaves") {
+      cup(root,[0,0,0],color,.73);
+      if (id === "kettle" || id === "leaves") {
+        ball(root,[0,.12,0],[.12,.047,.11],color);
+        ball(root,[0,.175,0],[.038,.038,.038],"#e4c58c");
+      }
+    } else if (id === "lamp" || id === "lantern") {
+      shape(root, rock, [0,.02,0], [.16,.21,.13], color,0,0,0,.64);
+      shape(root, box, [0,-.20,0], [.16,.022,.13], "#956644");
+      shape(root, box, [0,.24,0], [.16,.024,.13], "#956644");
+      for (const side of [-1,1]) bar(root,[side*.13,-.19,.09],[side*.13,.23,.09],.012,"#a16b46",box);
+      line(root,[[-.05,.24,0],[-.05,.32,0],[.05,.32,0],[.05,.24,0]],.013,"#956644");
+    } else if (id === "thread" || id === "ribbon" || id === "string") {
+      line(root,[[-.14,.02,0],[-.05,.05,.07],[.08,.01,.06],[.14,.025,-.04],[.04,.03,-.08],[-.04,.02,-.04]],.025,color);
+    } else if (id === "seed" || id === "soil" || id === "saucer") {
+      ball(root,[0,0,0],id==="seed"?[.05,.04,.07]:[.17,.035,.14],color);
+    } else {
+      shape(root, box,[0,0,0],[.17,.029,.127],color);
+      shape(root, box,[0,.032,.015],[.142,.007,.088],id==="book"?"#f3e5bd":color);
+      if (id==="envelope" || id==="note" || id==="card") {
+        bar(root,[-.10,.044,-.045],[.10,.044,-.045],.006,"#ab835d",box);
+        bar(root,[-.10,.044,.006],[.035,.044,.006],.006,"#ab835d",box);
+      }
+    }
+  }
+
+  function presentPieces(time) {
+    for (const p of pieces) {
+      if (p.target === "hands") continue;
+      const phase = p.start === null ? 1 : ease((time-p.start)/.65);
+      const anchor = destinations[p.target].point;
+      const x = anchor[0] + (p.slot%3-1)*.36;
+      const y = anchor[1] - (p.target === "table" ? .13 : .04);
+      const z = anchor[2] + (p.slot>2 ? .20 : 0);
+      const at = [x,y+(1-phase)*.40+Math.sin(Math.PI*phase)*.27,z+(1-phase)*.45];
+      if (p.target === "plant" && phase >= 1 && p.id !== "water") continue;
+      sceneProp(at,p.id,.60+phase*.22,.60*(1-phase));
+    }
+  }
+
   function setting(time) {
     if (scene === "create") {
       shape(identity, rock, [0,.01,0], [2.53,.18,1.82], "#8caa79");
@@ -608,10 +1004,13 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     ball(identity, [0,.304,.27], [1.13,.024,.79], "#b8c793");
     ball(identity, [0,.321,.03], [.71,.022,.53], "#9cad7b");
     const frame = "#a86e4c";
+    const shade = Math.round(skyState*20)/20;
+    const glass = "#" + [226,232,174].map((n,i)=>Math.round(n+([99,135,141][i]-n)*shade).toString(16).padStart(2,"0")).join("");
+    const lowerGlass = "#" + [201,215,161].map((n,i)=>Math.round(n+([72,104,114][i]-n)*shade).toString(16).padStart(2,"0")).join("");
     for (const sign of [-1, 1]) {
       shape(identity, box, [sign*1.25,1.92,-1.51], [.12,1.38,.13], frame, 0, 0, 0);
-      shape(identity, box, [sign*.71,2.68,-1.61], [.54,.58,.025], "#e2e8ae", 0,0,0,.46);
-      shape(identity, box, [sign*.71,1.57,-1.61], [.54,.52,.025], "#c9d7a1", 0,0,0,.32);
+      shape(identity, box, [sign*.71,2.68,-1.61], [.54,.58,.025], glass, 0,0,0,.46);
+      shape(identity, box, [sign*.71,1.57,-1.61], [.54,.52,.025], lowerGlass, 0,0,0,.32);
     }
     shape(identity, box, [0,3.29,-1.51], [1.4,.13,.18], frame);
     shape(identity, box, [0,2.10,-1.50], [1.22,.074,.11], "#bb895c");
@@ -622,7 +1021,12 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       for (const z of [-.19,.19]) shape(stool, box, [x,.25,z], [.06,.25,.06], "#906b48");
     }
     shape(stool, rock, [0,.51,0], [.36,.073,.31], "#bb8e61");
-    cup(stool, [0,.70,0], "#f6e2ab", .78);
+    shape(stool, rock,[0,.55,0],[.67,.07,.41],"#d5a371");
+    shape(identity,pot,[-1.22,.40,1.14],[.30,.13,.22],"#aa7647");
+    ball(identity,[-1.22,.53,1.14],[.253,.021,.185],"#77543a");
+    bar(identity,[-1.62,1.03,-1.10],[-1.62,2.73,-1.10],.047,"#967153",box);
+    bar(identity,[-1.62,2.70,-1.10],[-1.30,2.70,-1.10],.039,"#967153",box);
+    presentPieces(time);
     tree(1.91,.29,-1.00,.75,"#9eb072");
     flower(identity,-1.94,.28,-.88,"#f3bc8c",.34);
     flower(identity,-2.13,.28,-.61,"#f7e198",.24);
@@ -692,38 +1096,34 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       const depth = .552 - (spacing-.255)*.28;
       const size = 1 + (appearance.eyeSize-50)*.006;
       const p = multiply(parent, transform([sign*spacing*width,.019,depth], [size,size,1], 0, sign*.25));
-      const closed = Math.max(lid, smile*.90, appearance.eyes === 1 ? .91 : 0);
-      const open = Math.max(.12, 1-closed);
-      if (closed > .77) {
-        const arc = smile > .45 || appearance.eyes === 1 ? .063 : -.016;
-        line(p, [[-.12,-.025,.047],[-.07,arc*.68,.056],[0,arc,.064],[.07,arc*.68,.057],[.12,-.025,.047]], .019, "#53382d");
-      } else {
-        const almond = appearance.eyes === 2 ? .80 : 1;
-        const eyelid = open * almond;
-        const x = gaze[0]*.035;
-        const y = gaze[1]*.026;
-        ball(p, [0,0,.019], [.148,.170*eyelid,.050], "#63463a",0,0,sign*.04);
-        ball(p, [0,-.010,.042], [.134,.148*eyelid,.046], "#ffefd8");
-        ball(p, [x,y-.007,.075], [.093,.122*eyelid,.037], "#80553e");
-        ball(p, [x,y-.004,.098], [.055,.093*eyelid,.025], "#372b29");
-        ball(p, [x-.026,y+.043*eyelid,.118], [.030,.033*eyelid,.012], "#fff8e8", 0,0,0,.90);
-        ball(p, [x+.034,y-.046*eyelid,.113], [.013,.014,.009], "#f3c78e", 0,0,0,.66);
-        bar(p, [sign*.118,.092*eyelid,.046], [sign*.147,.121*eyelid,.043], .013, "#614334");
-      }
+      const closed = Math.min(1, Math.max(lid, smile*.62, appearance.eyes === 1 ? .94 : 0));
+      const wide = Math.max(.015, 1-closed);
+      const almond = appearance.eyes === 2 ? .80 : 1;
+      const eyelid = wide * almond;
+      const x = gaze[0]*.035;
+      const y = gaze[1]*.026*wide;
+      ball(p, [0,0,.019], [.148,.170*eyelid,.050], "#63463a",0,0,sign*.04);
+      ball(p, [0,-.010*wide,.042], [.134,.148*eyelid,.046], "#ffefd8");
+      ball(p, [x,y-.007*wide,.075], [.093,.122*eyelid,.037], "#80553e");
+      ball(p, [x,y-.004*wide,.098], [.055,.093*eyelid,.025], "#372b29");
+      ball(p, [x-.026,y+.043*eyelid,.118], [.030,.033*eyelid,.012], "#fff8e8", 0,0,0,.90);
+      ball(p, [x+.034,y-.046*eyelid,.113], [.013,.014*eyelid,.009], "#f3c78e", 0,0,0,.66);
+      const arc = (smile*.07-.018)*closed;
+      line(p, [[-.12,0,.063],[-.07,arc*.68,.091],[0,arc,.125],[.07,arc*.68,.091],[.12,0,.063]], .004+.013*closed**2, "#53382d");
       const b = .219 + browLift;
       line(p, [[-.101,b,.015],[-.041,b+.035,.023],[.030,b+.038,.025],[.087,b+.013,.013]], .021, "#65472f");
     }
   }
 
-  function face(root, a, time, pose, active, energy, sway) {
+  function face(root, a, time, sway) {
     const [skin, blush, shade] = skins[a.skin];
     const [main, bright] = hairs[a.hairColor];
     const chin = (a.chin-50)*.0042;
-    const closesEyes = active === "pet" || active === "rest" || active === "flower";
-    const attention = active === "water" ? -.18*pose : 0;
-    const tilt = active === "pet" ? .20 : active === "wave" ? -.13 : .08;
+    const attention = blendMotion(({ kind }) => kind === "water" || kind === "read" ? -.18 : 0);
+    const tilt = blendMotion(({ kind }) => kind === "pet" ? .20 : kind === "wave" ? -.13 : kind === "ask" ? .14 : .08);
+    const nod = blendMotion(({ kind, energy }) => kind === "nod" ? .14*energy : .041);
     const head = multiply(root, transform([.044*sway,2.73,0], [1,1,1],
-      -(gaze[1]*.16 + attention) + .066*pose, gaze[0]*.28-.09*pose, tilt*pose + sway*.049));
+      -(gaze[1]*.16 + attention) + nod, gaze[0]*.28-.09*motionWeight(), tilt + sway*.049));
     headPosition = [head[12], head[13], head[14]+.37];
     const width = [1,.89,1.04][a.face] * (1 + (a.cheeks-50)*.0019);
     const length = [1,1.06,.94][a.face];
@@ -732,11 +1132,12 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       ball(head, [sign*.686*width,-.040,.025], [.124,.183,.123], skin,0,0,-sign*.20);
       ball(head, [sign*.755*width,-.055,.101], [.046,.093,.035], blush,0,0,-sign*.23);
     }
-    hair(head, a.hair, main, bright, width, .07*sway-.05*energy);
+    hair(head, a.hair, main, bright, width, .07*sway-.05*blendMotion(m=>m.energy));
     const beat = (time-blinkStart)/.18;
     const blink = softMotion || beat < 0 || beat > 1 ? 0 : Math.sin(beat*Math.PI)**1.4;
-    const happy = ["wave","heart","cheer","pet","flower"].includes(active) ? pose : 0;
-    eyes(head, a, width, Math.max(blink, closesEyes ? pose*.99 : 0), happy, .037*happy);
+    const happy = blendMotion(({kind})=>["wave","heart","cheer","pet","flower"].includes(kind)?1:0);
+    const lids = blendMotion(({kind})=>["pet","rest","flower"].includes(kind)? .98:0);
+    eyes(head, a, width, Math.max(blink, lids), happy, .037*happy);
     const noseSize = 1 + (a.nose-50)*.008;
     ball(head, [0,-.13,.601], [.078*noseSize,.059*noseSize,.066*noseSize], skin);
     for (const sign of [-1,1]) {
@@ -748,65 +1149,87 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     const lips = 1 + (a.lipWidth-50)*.010;
     const mouthY = -.275 - chin*.12;
     const mouth = multiply(head, transform([0,mouthY,.559], [lips,1,1]));
-    const talking = ["cup","blanket","rest","cheer"].includes(active) ? pose*Math.max(0,energy) : 0;
+    const talking = softMotion ? 0 : speech * (.28+.62*Math.abs(Math.sin(time*12)*Math.sin(time*4.8)));
     const mouthOpen = .037*happy + .028*talking;
-    if (mouthOpen > .012) {
+    {
       ball(mouth, [0,-.015,.010], [.082+.018*happy,.014+mouthOpen,.024], "#814a46");
-      ball(mouth, [0,-.029-mouthOpen*.35,.029], [.040,mouthOpen*.38,.010], "#d5887f");
+      ball(mouth, [0,-.029-mouthOpen*.35,.029], [.040,.002+mouthOpen*.38,.010], "#d5887f");
     }
     line(mouth, [[-.094,.020+.024*happy,-.010],[-.049,-.015-mouthOpen*.22,.006],[0,-.022-mouthOpen*.36,.013],[.049,-.015-mouthOpen*.22,.006],[.094,.020+.024*happy,-.010]], .014, "#934f49");
   }
 
-  function arm(root, side, skin, fabric, pose, active, energy, sway) {
+  function reachPose(side, idleElbow, idleHand, {kind, energy}) {
+    if (kind === "wave" && side === 1) return [[.67,1.92,.10],[.82+.21*energy,2.27+.11*energy,.30+.03*energy]];
+    if (kind === "cheer") return [[side*.59,1.92,.12],[side*(.67+.18*energy),2.41+.15*energy,.30]];
+    if (kind === "point") return side === 1 ? [[.62,1.87,.18],[.95,1.94,.48]] : [idleElbow,idleHand];
+    if (kind === "heart") return [[side*.46,1.54,.22],[side*.10,1.78+.07*energy,.57]];
+    if (kind === "pet" || kind === "rest") return [[side*.40,1.44,.12],[side*.26,1.47,.43]];
+    if (kind === "flower" || kind === "read" || kind === "lift") {
+      const height = kind === "lift" ? 2.26 : kind === "read" ? 1.83 : 2.07;
+      return [[side*.42,1.65,.22],[side*.23,height,.62]];
+    }
+    if (kind === "water" || kind === "pour") return [[side*.41,1.56,.22],[.32+side*.21,1.53+.08*energy,.66]];
+    if (kind === "place" || kind === "fold") return [[side*.41,1.49,.21],[side*.21,1.36+.10*energy,.56]];
+    if (kind === "talk" || kind === "ask") {
+      return side === 1 ? [[.49,1.59,.08],[.43,1.67+.13*energy,.45]] : [idleElbow,idleHand];
+    }
+    if (kind === "wave" || kind === "nod") return [idleElbow,idleHand];
+    return [[side*.43,1.52,.16],[side*.24,1.64+.10*energy,kind === "cup" || kind === "blanket" ? .90 : .62]];
+  }
+
+  function arm(root, side, skin, fabric, sway) {
     const shoulder = [side*.36,1.86,.012];
     const idleElbow = [side*.49,1.49+.016*sway,.065];
-    const idleHand = [side*.49,1.25+.030*sway,.14+.029*energy];
-    let elbow = idleElbow;
-    let hand = idleHand;
-    if (active === "wave" && side === 1) {
-      elbow = [.67,1.92,.10];
-      hand = [.82+.21*energy,2.27+.11*energy,.30+.03*energy];
-    } else if (active === "cheer") {
-      elbow = [side*.59,1.92,.12];
-      hand = [side*(.67+.18*energy),2.41+.15*energy,.30];
-    } else if (active === "heart") {
-      elbow = [side*.46,1.54,.22];
-      hand = [side*.10,1.78+.07*energy,.57];
-    } else if (active === "pet") {
-      elbow = [side*.52,1.55,.06];
-      hand = [side*.37,1.58,.40];
-    } else if (active === "rest") {
-      elbow = [side*.40,1.40,.12];
-      hand = [side*.23,1.46,.43];
-    } else if (active === "flower") {
-      elbow = [side*.42,1.65,.22];
-      hand = [side*.23,2.07,.62];
-    } else if (active === "water") {
-      elbow = [side*.41,1.56,.22];
-      hand = [.32+side*.21,1.53,.66];
-    } else if (active === "wave") {
-      elbow = [side*.48,1.48,.09];
-      hand = [side*.44,1.27,.19];
-    } else if (active) {
-      elbow = [side*.43,1.52,.16];
-      const forward = active === "cup" || active === "blanket" ? .90 : .62;
-      hand = [side*.24,1.64+.10*energy,forward];
+    const idleHand = [side*.49,1.25+.030*sway,.14+.019*sway];
+    const elbow = [...idleElbow];
+    const hand = [...idleHand];
+    for (const motion of moods) {
+      const [e,h] = reachPose(side, idleElbow, idleHand, motion);
+      for (let axis=0;axis<3;axis++) {
+        elbow[axis]+=(e[axis]-idleElbow[axis])*motion.weight;
+        hand[axis]+=(h[axis]-idleHand[axis])*motion.weight;
+      }
     }
-    elbow = mix(idleElbow, elbow, pose);
-    hand = mix(idleHand, hand, pose);
     bar(root, shoulder, mix(shoulder,elbow,.68), .153, fabric);
     bar(root, mix(shoulder,elbow,.68), elbow, .108, skin);
     bar(root, elbow, hand, .091, skin);
     ball(root, hand, [.104,.112,.079], skin, 0,0,-side*.23);
-    if (active === "wave" && side === 1 && pose > .22) {
-      ball(root, [hand[0]-.076*pose,hand[1]+.015*pose,hand[2]+.048*pose], [.041,.050,.037], skin,0,0,.55);
+    const wave = side === 1 ? blendMotion(m=>m.kind === "wave" ? 1:0) : 0;
+    if (wave > .015) {
+      ball(root, [hand[0]-.076*wave,hand[1]+.015*wave,hand[2]+.048*wave], [.041*wave,.050*wave,.037*wave], skin,0,0,.55);
     }
     return hand;
   }
 
+  function motionWeight() { return moods.reduce((total, motion)=>total+motion.weight,0); }
+  function blendMotion(get) { return moods.reduce((total, motion)=>total+get(motion)*motion.weight,0); }
+
+  function updateMotion(time, dt) {
+    const now = action && time-action.start < action.duration ? action : null;
+    if (now && !moods.includes(now)) moods.push(now);
+    const easeIn = (1-Math.exp(-dt*(softMotion?8:11)));
+    const easeOut = (1-Math.exp(-dt*(softMotion?7:8.5)));
+    for (const motion of moods) {
+      const progress = clamp((time-motion.start)/motion.duration,0,1);
+      const aim = motion === now ? ease(progress*5.5)*ease((1-progress)*4.25) : 0;
+      if (motion.release) {
+        motion.weight = motion.release.weight*(1-ease((time-motion.release.time)/.42));
+      } else {
+        motion.weight += (aim-motion.weight)*(aim>motion.weight?easeIn:easeOut);
+      }
+      if (motion === now) motion.energy = softMotion ? 0 : Math.sin(progress*Math.PI*(motion.kind==="wave"?7:4));
+    }
+    moods = moods.filter(motion=>motion===now || motion.weight>.002);
+    const total = motionWeight();
+    if (total>1) for (const motion of moods) motion.weight/=total;
+  }
+
   function gift(root, left, right, active, time, pose) {
-    if (!active || active === "wave" || pose < .13) return;
-    const [x,y,z] = mix(left, right, .5);
+    if (!["tea","cup","flower","water","rest","blanket","heart","cheer","pet"].includes(active)) return;
+    const center = mix(left, right, .5);
+    const size = Math.max(.004,ease(pose*2.2));
+    root = multiply(root, transform(center,[size,size,size]));
+    const [x,y,z] = [0,0,0];
     if (["tea","cup"].includes(active)) {
       cup(root, [x,y+.11,z+.10], "#f7dc9a");
       for (let i = 0; i < 4; i += 1) {
@@ -830,7 +1253,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       shape(root, box, [x,y-.11,z+.03], [.31,.06,.23], "#d5a1a0", .30,0,-.09);
       shape(root, box, [x,y-.062,z+.03], [.29,.028,.06], "#eac5ab", .30,0,-.09);
     }
-    if (["heart","cheer","pet"].includes(active) && pose > .50) {
+    if (["heart","cheer","pet"].includes(active) && pose > .01) {
       for (let i = 0; i < 5; i += 1) {
         const theta = i * tau / 5 + (softMotion ? 0 : time*.7);
         const p = [Math.cos(theta)*(.72 + pose*.38),2.28+Math.sin(theta)*(.65+pose*.22),.82];
@@ -842,29 +1265,24 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
 
   function character(time) {
     const a = getAppearance();
-    const current = action && time-action.start < action.duration ? action : null;
-    const p = current ? clamp((time-current.start)/current.duration,0,1) : 0;
-    const pose = current ? Math.min(ease(p*6), ease((1-p)*5)) : 0;
-    const active = current?.kind;
-    const wave = active === "wave";
-    const energy = softMotion ? 0 : Math.sin(current ? p*Math.PI*(wave ? 7 : 4) : time*1.68);
     const sway = softMotion ? 0 : Math.sin(time*1.48)+.25*Math.sin(time*2.31);
-    const hop = active === "cheer" && !softMotion ? Math.max(0,energy)*pose*.17 : 0;
+    const hop = softMotion ? 0 : blendMotion(m=>m.kind === "cheer" ? Math.max(0,m.energy)*.17 : 0);
     const bounce = softMotion ? 0 : Math.sin(time*2.20)*.017 + hop;
-    const lean = active === "pet" ? gaze[0]*.15 + .12 : active === "water" ? .085 : -.022;
-    const root = transform([.055*sway+lean*pose,.29+bounce,.06], [1,1,1],
-      (active === "rest" ? .085 : active === "water" ? .12 : 0)*pose,
-      .035*sway + (active === "water" ? -.26*pose : 0), -.025+sway*.029-lean*pose*.43);
+    const lean = blendMotion(m=>m.kind === "pet" ? gaze[0]*.15 + .12 : m.kind === "water" ? .085 : -.022);
+    const leanForward = blendMotion(m=>m.kind === "rest" ? .085 : m.kind === "water" ? .12 : 0);
+    const rotate = blendMotion(m=>m.kind === "water" ? -.21 : 0);
+    const root = transform([.055*sway+lean,.29+bounce,.06], [1,1,1],
+      leanForward, .035*sway+rotate, -.025+sway*.029-lean*.43);
     bodyFoot = [root[12],root[13],root[14]];
     const [skin] = skins[a.skin];
     const [fabric, trim] = clothes[a.outfit];
     for (const side of [-1,1]) {
-      const lift = active === "wave" ? Math.max(0,energy)*pose*.048 : 0;
+      const lift = blendMotion(m=>m.kind==="wave"?Math.max(0,m.energy)*.048:0);
       ball(root, [side*.19,.39-lift,0], [.139,.40,.135], "#f7ebcc");
       ball(root, [side*.19,.134+lift,.112], [.181,.134,.272], "#835c46", lift,side*.08);
       ball(root, [side*.19,.203+lift,.159], [.15,.035,.105], "#aa7a51", lift,side*.08);
     }
-    shape(root, skirt, [0,.98,0], [.56,.52,.36], fabric, 0,0,.021*sway-.065*energy*pose);
+    shape(root, skirt, [0,.98,0], [.56,.52,.36], fabric, 0,0,.021*sway-.065*blendMotion(m=>m.energy));
     ball(root, [0,1.64,0], [.414,.453,.333], "#f8e5c5");
     ball(root, [0,1.56,.01], [.392,.347,.347], fabric);
     ball(root, [0,2.027,0], [.156,.21,.155], skin);
@@ -874,10 +1292,16 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     }
     ball(root, [0,1.59,.343], [.143,.115,.039], trim);
     ball(root, [0,1.64,.378], [.115,.032,.012], "#d2daba");
-    const left = arm(root, -1, skin, "#f8e5c5", pose, active, energy, sway);
-    const right = arm(root, 1, skin, "#f8e5c5", pose, active, energy, sway);
-    face(root, a, time, pose, active, energy, sway);
-    gift(root, left, right, active, time, pose);
+    const left = arm(root, -1, skin, "#f8e5c5", sway);
+    const right = arm(root, 1, skin, "#f8e5c5", sway);
+    face(root, a, time, sway);
+    for (const motion of moods) {
+      gift(root, left, right, motion.kind, time, motion.weight);
+      if (motion.prop && ["read","lift","reach","fold"].includes(motion.kind)) {
+        const center = mix(left,right,.5);
+        sceneProp([center[0],center[1]+.07,center[2]+.06],motion.prop,Math.max(.005,ease(motion.weight*2)*.73),.24);
+      }
+    }
   }
 
   gl.enable(gl.DEPTH_TEST);
@@ -906,6 +1330,9 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     gl.uniform3fv(uniform.Eye, camera);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const time = now / 1000;
+    updateMotion(time, dt);
+    skyState += (partOfNight-skyState)*(1-Math.exp(-dt*1.6));
+    speech += ((time<talkUntil ? 1 : 0)-speech)*(1-Math.exp(-dt*8));
     if (nextBlink === 0) nextBlink = time+2.50;
     if (time >= nextBlink) {
       blinkStart = time;
@@ -916,6 +1343,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     gaze = mix(gaze, tracked, softMotion ? 1 : 1-Math.exp(-dt*8.5));
     setting(time);
     character(time);
+    onFrame?.(project);
     request = requestAnimationFrame(frame);
   }
 
@@ -948,7 +1376,24 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     },
     center() { targetYaw = Math.round(yaw/tau)*tau; zoom = 1; },
     scale(amount) { zoom = Math.max(.85, Math.min(1.35, zoom + amount)); },
-    play(kind, duration) { action = { kind, duration, start: performance.now()/1000 }; },
+    play(kind, duration, prop) {
+      const time = performance.now()/1000;
+      for (const motion of moods) {
+        if (!motion.release) motion.release = { time, weight:motion.weight };
+      }
+      action = { kind, duration, prop, start:time, weight:0, energy:0 };
+    },
+    speak(duration) { talkUntil = performance.now()/1000 + duration; },
+    arrange(items, animate) {
+      const previous = new Map(pieces.map(p=>[p.key,p]));
+      const slots = {};
+      pieces = items.map((p,key)=> {
+        const slot = (slots[p.target] ?? -1)+1;
+        slots[p.target]=slot;
+        return { ...p, key:p.key, slot, start:animate && !previous.has(p.key) ? performance.now()/1000 : previous.get(p.key)?.start ?? null };
+      });
+    },
+    night(value) { partOfNight = value; },
     growth(next) { plantGrowth = next; },
     look(x, y) { targetLook = [clamp(x*1.3,-1,1),clamp(y*1.4,-1,1)]; },
     touchesHead(x, y) {
@@ -967,6 +1412,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   };
 };
 
+
 "use strict";
 
 const groups = [
@@ -978,6 +1424,11 @@ const groups = [
   { key: "outfit", title: "衣服", values: ["茶绿", "杏红", "湖蓝", "麦黄"], swatches: ["#629481", "#cd806e", "#6396ae", "#b89453"] }
 ];
 const icons = {
+  letter: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  lamp: '<path d="M9 5a3 3 0 0 1 6 0M7 6h10l2 13H5Z M5 19h14M9 9v7m6-7v7"/>',
+  thread: '<path d="M20 8c-2-3-6-4-8 0s4 9 7 5c3-6-8-8-11-4s-1 10-5 10"/>',
+  book: '<path d="M4 5h6a3 3 0 0 1 2 1 3 3 0 0 1 2-1h6v13h-6a3 3 0 0 0-2 1 3 3 0 0 0-2-1H4ZM12 6v13"/>',
+  sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',
   cup: '<path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zm13 1h2a2.5 2.5 0 0 1 0 5h-2M4 22h15M8 6c-2-2 2-2 0-4m5 4c-2-2 2-2 0-4"/>',
   flower: '<path d="M12 15v7m0-3c-2-2-4-2-6-2m6 2c2-2 4-2 6-2m-6-4c-5 5-9-2-4-4-4-4 2-8 4-4 2-4 8 0 4 4 5 2 1 9-4 4Z"/><circle cx="12" cy="9" r="1"/>',
   water: '<path d="M12 2c-1 4-7 8-7 13a7 7 0 1 0 14 0c0-5-6-9-7-13Zm-3 14c0 1.7 1.3 3 3 3"/>',
@@ -1029,16 +1480,17 @@ function savedGame() {
   }
   const valid = [...tools.give, ...tools.receive].map(({ id }) => id);
   const moments = Array.isArray(old?.moments) ? [...new Set(old.moments.filter((id) => valid.includes(id)))] : [];
-  return { appearance, moments, name: normalizeName(old?.name), entered: old?.entered === true };
+  return { appearance, moments, name: normalizeName(old?.name), entered: old?.entered === true, story: old?.story };
 }
 
 const save = savedGame();
 let mode = "give";
-let selected = null;
 let gesture = null;
 let toastTimer = 0;
 let activeScreen = "create";
 let engine = null;
+let drawStageSpots = () => {};
+let onSceneChange = () => {};
 
 function persist() {
   try { localStorage.setItem(saveKey, JSON.stringify(save)); } catch {}
@@ -1052,6 +1504,7 @@ function renderName() {
   el("scene-label").textContent = named(activeScreen === "play" ? "小满 · 雨后小屋" : "小满 · 捏脸工坊");
   el("play-title").textContent = named("小满的小屋");
   el("give-mode").textContent = "照顾她";
+  if (el("story-speaker").dataset.voice === "ta") el("story-speaker").textContent = named("小满");
   canvas.setAttribute("aria-label", named("3D 小满。拖动旋转，点击可互动。"));
 }
 
@@ -1086,30 +1539,13 @@ function updateTools() {
     button.type = "button";
     button.className = "tool";
     button.dataset.id = item.id;
-    button.setAttribute("aria-pressed", "false");
     button.innerHTML = `<span class="tool-icon">${icon(item.icon)}</span><span>${item.label}</span>`;
     return button;
   }));
-  clearTool();
 }
 
-function clearTool() {
-  if (selected) {
-    el("tools").querySelector(`[data-id="${selected.id}"]`)?.setAttribute("aria-pressed", "false");
-  }
-  selected = null;
+function setStageHint() {
   el("stage-instruction").textContent = activeScreen === "play" ? "点她打招呼 · 轻抚头顶" : "拖动查看不同角度";
-  el("stage").classList.remove("has-tool");
-}
-
-function chooseTool(tool) {
-  const alreadySelected = selected === tool;
-  clearTool();
-  if (alreadySelected) return;
-  selected = tool;
-  el("tools").querySelector(`[data-id="${tool.id}"]`).setAttribute("aria-pressed", "true");
-  el("stage-instruction").textContent = named(tool.hint);
-  el("stage").classList.add("has-tool");
 }
 
 function renderPlant() {
@@ -1140,7 +1576,7 @@ function scene(next, focus = false) {
   else canvas.removeAttribute("role");
   renderName();
   el("feedback").hidden = true;
-  clearTool();
+  setStageHint();
   engine?.screen(next);
   if (next === "play") {
     save.entered = true;
@@ -1151,6 +1587,7 @@ function scene(next, focus = false) {
       showReply("「进来坐吧，我把窗打开了。」");
     }
   }
+  onSceneChange(next);
   if (focus) {
     const heading = el(next === "play" ? "play-title" : "create-title");
     heading.tabIndex = -1;
@@ -1159,18 +1596,19 @@ function scene(next, focus = false) {
   }
 }
 
+function playTool(item) {
+  engine?.play(item.id, item.duration);
+  engine?.speak(1.7);
+  showReply(named(item.line));
+  if (!save.moments.includes(item.id)) {
+    save.moments.push(item.id);
+    persist();
+    renderPlant();
+  }
+}
+
 function interact() {
   if (activeScreen !== "play" || !engine) return;
-  if (selected) {
-    engine.play(selected.id, selected.duration);
-    showReply(named(selected.line));
-    if (!save.moments.includes(selected.id)) {
-      save.moments.push(selected.id);
-      persist();
-      renderPlant();
-    }
-    return;
-  }
   engine.play("wave", 2.5);
   showReply(named("小满也朝你挥了挥手。"));
 }
@@ -1181,7 +1619,7 @@ function reportGraphics(message) {
 }
 
 try {
-  engine = window.CottageWorld(canvas, () => save.appearance, reportGraphics);
+  engine = window.CottageWorld(canvas, () => save.appearance, reportGraphics, project => drawStageSpots(project));
 } catch {
   reportGraphics("这次没能启动 3D 场景。请在支持 WebGL 的浏览器里打开游戏。");
 }
@@ -1224,7 +1662,10 @@ document.querySelector(".modes").addEventListener("change", (event) => {
 });
 el("tools").addEventListener("click", (event) => {
   const button = event.target.closest("button[data-id]");
-  if (button) chooseTool(tools[mode].find(({ id }) => id === button.dataset.id));
+  if (button) {
+    const item = tools[mode].find(({ id }) => id === button.dataset.id);
+    if (item) playTool(item);
+  }
 });
 
 function pointOnCanvas(event) {
@@ -1235,7 +1676,7 @@ function pointOnCanvas(event) {
 canvas.addEventListener("pointerdown", (event) => {
   if (!engine || !event.isPrimary || event.button !== 0) return;
   const point = pointOnCanvas(event);
-  const pet = activeScreen === "play" && !selected && engine.touchesHead(...point);
+  const pet = activeScreen === "play" && engine.touchesHead(...point);
   gesture = { id: event.pointerId, oneX: event.clientX, oneY: event.clientY, x: event.clientX, moved: false, pet };
   engine.look(...point);
   canvas.setPointerCapture(event.pointerId);
@@ -1330,6 +1771,386 @@ sound.addEventListener("click", async () => {
 renderControls();
 updateTools();
 scene(save.entered ? "play" : "create");
+
+
+"use strict";
+
+const stage = el("stage");
+const dock = el("scene-dock");
+const spots = el("drop-spots");
+const dragPreview = el("drag-preview");
+const nextBeat = el("next-beat");
+const journal = el("journal");
+
+function readStory(old) {
+  const chapter = Number.isInteger(old?.chapter) && chapters[old.chapter] ? old.chapter : 0;
+  const steps = chapters[chapter].beats;
+  const beat = Number.isInteger(old?.beat) && steps[old.beat] ? old.beat : 0;
+  const marks = {};
+  for (const {beats} of chapters) {
+    for (const moment of beats) {
+      const picked = old?.marks?.[moment.key];
+      if (moment.type === "ask" && Number.isInteger(picked) && moment.options[picked]) marks[moment.key] = picked;
+    }
+  }
+  const moves = {};
+  for (let at=0;at<=beat;at++) {
+    if (steps[at].type !== "task" || !Array.isArray(old?.moves?.[at])) continue;
+    moves[at] = [...new Set(old.moves[at].filter(i=>Number.isInteger(i) && steps[at].pieces[i]))];
+  }
+  return {
+    chapter, beat, marks, moves,
+    finished: old?.finished === true && chapter === chapters.length-1 && beat === steps.length-1,
+    chats: Array.isArray(old?.chats) ? [...new Set(old.chats.filter(i=>Number.isInteger(i) && invitations[i]))] : []
+  };
+}
+
+const story = readStory(save.story);
+save.story = story;
+const currentChapter = () => chapters[story.chapter];
+const currentBeat = () => currentChapter().beats[story.beat];
+const taskMoves = () => story.moves[story.beat] ?? [];
+let held = null;
+let grab = null;
+let ignoreClick = 0;
+let recent = performance.now();
+let lastInvitation = recent - 55000;
+let openInvitation = -1;
+let spotNodes = [];
+
+function bubbleLine(node, value) {
+  node.textContent = named(typeof value === "function" ? value(story.marks) : value);
+}
+
+function voice(pose, length = 2.65, prop) {
+  engine?.play(pose, length, prop);
+  engine?.speak(Math.min(3.3, length*.8));
+}
+
+function buttonFor(label, className, onClick) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = className;
+  b.textContent = label;
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+function placedPieces() {
+  const props = [];
+  for (const [at, indexes] of Object.entries(story.moves)) {
+    for (const index of indexes) {
+      const item = currentChapter().beats[at].pieces[index];
+      props.push({ id:item.id, target:item.target, key:`${at}:${index}` });
+    }
+  }
+  return props;
+}
+
+function nudge(taskLine) {
+  el("task-reply").textContent = named(taskLine);
+}
+
+function renderProgress() {
+  const dots = chapters.map((_, index) => {
+    const dot = document.createElement("span");
+    dot.dataset.state = index < story.chapter || story.finished ? "done" : index === story.chapter ? "now" : "later";
+    return dot;
+  });
+  el("story-progress").replaceChildren(...dots);
+  el("story-progress").setAttribute("aria-label", `第 ${story.chapter+1} 幕，共 ${chapters.length} 幕`);
+  el("story-count").textContent = story.finished ? "故事已读完" : `第 ${story.chapter+1} / ${chapters.length} 幕`;
+}
+
+function renderStory({ animate = false, announce = false } = {}) {
+  const chapter = currentChapter();
+  const beat = currentBeat();
+  const finished = story.finished;
+  const speaker = el("story-speaker");
+  const options = el("choice-list");
+  options.replaceChildren();
+  nextBeat.hidden = false;
+  el("story-title").textContent = chapter.title;
+  stage.dataset.tone = chapter.tone;
+  el("scene-label").textContent = named("小满 · "+chapter.weather);
+  engine?.night([0,.13,.30,.39,.65,.72,.81,.92][story.chapter]);
+  engine?.arrange(placedPieces(), animate);
+  renderProgress();
+  let line = beat.text;
+  const choice = story.marks[beat.key];
+  if (beat.type === "ask") {
+    if (choice !== undefined) {
+      line = beat.options[choice][1];
+    } else {
+      nextBeat.hidden = true;
+      options.replaceChildren(...beat.options.map(([label], i) => buttonFor(label, "story-choice", () => {
+        if (story.marks[beat.key] !== undefined) return;
+        story.marks[beat.key] = i;
+        persist();
+        renderStory({ announce:true });
+        nextBeat.focus({preventScroll:true});
+      })));
+    }
+  }
+  if (finished) line = "今晚已经到了晚安的时候。你还可以留在小屋，用窗边的两把椅子慢慢坐一会儿。";
+  speaker.dataset.voice = beat.narrator && !finished ? "narrator" : "ta";
+  speaker.textContent = speaker.dataset.voice === "narrator" ? "小屋里" : named("小满");
+  bubbleLine(el("story-line"), line);
+  const task = beat.type === "task" && !finished;
+  el("task-guide").hidden = !task;
+  if (task) {
+    renderTask(beat);
+    nextBeat.hidden = taskMoves().length < beat.pieces.length;
+  } else {
+    dock.hidden = true;
+    spots.hidden = true;
+    spotNodes = [];
+    held = null;
+    el("task-reply").textContent = "";
+  }
+  nextBeat.textContent = finished ? "翻开小屋手记" : story.beat === chapter.beats.length-1 ? story.chapter === chapters.length-1 ? "说晚安" : "下一幕" : "继续";
+  if (announce && !beat.narrator) voice(beat.pose ?? "talk");
+}
+
+function renderTask(beat) {
+  const done = taskMoves();
+  const remaining = beat.pieces.filter((_,index)=>!done.includes(index));
+  const elements = beat.pieces.map((piece,index) => {
+    const li = document.createElement("li");
+    li.textContent = objects[piece.id][0]+" → "+destinations[piece.target].place;
+    if (done.includes(index)) li.classList.add("is-done");
+    return li;
+  });
+  el("task-list").replaceChildren(...elements);
+  const ordered = beat.pieces.some(piece=>piece.id==="soil");
+  el("task-instruction").textContent = remaining.length ? ordered ? "按顺序操作。先拖道具，也可以点道具再点落点。" : "把道具拖到对应位置，或先点道具再点落点。" : "这一步做完了。";
+  dock.hidden = !remaining.length;
+  spots.hidden = !remaining.length;
+  held = null;
+  dock.replaceChildren(...beat.pieces.map((piece,index)=> {
+    const b = buttonFor("", "scene-item", () => {
+      if (performance.now() < ignoreClick || done.includes(index)) return;
+      selectPiece(held === index ? null : index);
+    });
+    b.dataset.index = index;
+    b.setAttribute("aria-pressed","false");
+    b.classList.toggle("is-done",done.includes(index));
+    b.disabled = done.includes(index);
+    const [label,glyph] = objects[piece.id];
+    b.innerHTML = icon(glyph);
+    b.append(label);
+    b.addEventListener("pointerdown",event=>grabPiece(event,b,index));
+    b.addEventListener("pointermove",movePiece);
+    b.addEventListener("pointerup",event=>releasePiece(event,false));
+    b.addEventListener("pointercancel",event=>releasePiece(event,true));
+    b.addEventListener("lostpointercapture",event=>releasePiece(event,true));
+    return b;
+  }));
+  spotNodes = [...new Set(remaining.map(piece=>piece.target))].map(target => {
+    const b = buttonFor(destinations[target].label,"drop-zone",()=> {
+      if (held === null) nudge("先选下面的一件道具。");
+      else putPiece(held,target,true);
+    });
+    b.dataset.target = target;
+    return b;
+  });
+  spots.replaceChildren(...spotNodes);
+  if (!engine) layoutSpots(null);
+}
+
+function layoutSpots(project) {
+  if (!spotNodes.length || activeScreen !== "play") return;
+  const width = stage.clientWidth;
+  const height = stage.clientHeight;
+  const previous = [];
+  spotNodes.forEach((node,index) => {
+    const anchor = destinations[node.dataset.target].point;
+    const [u,v] = project ? project(anchor) : [anchor[0]*.31,.06-index*.18];
+    const margin = Math.min(55,width*.18);
+    const x = Math.max(margin,Math.min(width-margin,(u+1)*width/2));
+    let y = Math.max(66,Math.min(height-120,(1-v)*height/2));
+    for (const slot of previous) {
+      if (Math.abs(slot.x-x)<104 && Math.abs(slot.y-y)<41) y = Math.max(62,slot.y-46);
+    }
+    node.style.left = Math.round(x)+"px";
+    node.style.top = Math.round(y)+"px";
+    previous.push({x,y});
+  });
+}
+
+function selectPiece(index) {
+  held = index;
+  const piece = index === null ? null : currentBeat().pieces[index];
+  Array.from(dock.children).forEach(node=> node.setAttribute("aria-pressed",String(Number(node.dataset.index)===index)));
+  for (const node of spotNodes) node.classList.toggle("is-candidate",piece?.target===node.dataset.target);
+}
+
+function grabPiece(event, node, index) {
+  if (!event.isPrimary || event.button !== 0 || node.disabled) return;
+  selectPiece(index);
+  grab = { index, pointer:event.pointerId, x:event.clientX, y:event.clientY, moved:false };
+  node.setPointerCapture(event.pointerId);
+}
+
+function targetAt(x,y) {
+  return document.elementFromPoint(x,y)?.closest(".drop-zone")?.dataset.target;
+}
+
+function movePiece(event) {
+  if (!grab || event.pointerId!==grab.pointer) return;
+  if (!grab.moved && Math.hypot(event.clientX-grab.x,event.clientY-grab.y)<6) return;
+  if (!grab.moved) {
+    const [label,glyph] = objects[currentBeat().pieces[grab.index].id];
+    dragPreview.innerHTML = icon(glyph);
+    dragPreview.append(label);
+    dragPreview.hidden = false;
+    grab.moved = true;
+  }
+  dragPreview.style.left = event.clientX+"px";
+  dragPreview.style.top = event.clientY+"px";
+  const destination = targetAt(event.clientX,event.clientY);
+  for (const node of spotNodes) node.classList.toggle("is-hovered",node.dataset.target===destination);
+}
+
+function releasePiece(event, cancelled) {
+  if (!grab || event.pointerId !== grab.pointer) return;
+  const {index,moved} = grab;
+  grab = null;
+  dragPreview.hidden = true;
+  for (const node of spotNodes) node.classList.remove("is-hovered");
+  if (cancelled) return;
+  ignoreClick = performance.now()+180;
+  if (moved) {
+    const target = targetAt(event.clientX,event.clientY);
+    if (target) putPiece(index,target,false);
+    else nudge("把它拖到场景里的位置再松手。你也可以直接点落点。");
+  }
+}
+
+function putPiece(index,target,keyboard) {
+  const beat = currentBeat();
+  const piece = beat.pieces?.[index];
+  const done = taskMoves();
+  if (!piece || done.includes(index)) return;
+  if (piece.target !== target) {
+    nudge(objects[piece.id][0]+"更适合放在"+destinations[piece.target].place+"。");
+    return;
+  }
+  if (beat.pieces.some(item=>item.id==="soil") && index!==done.length) {
+    nudge("下一步先放"+objects[beat.pieces[done.length].id][0]+"。");
+    return;
+  }
+  story.moves[story.beat] = [...done,index];
+  persist();
+  renderStory({ animate:true });
+  nudge(piece.reply);
+  voice(piece.pose,2.85,piece.id);
+  if (keyboard) {
+    (nextBeat.hidden ? dock.querySelector("button:not(:disabled)") : nextBeat)?.focus({preventScroll:true});
+  }
+}
+
+function advance() {
+  if (story.finished) { openJournal(); return; }
+  const chapter = currentChapter();
+  const beat = currentBeat();
+  if (beat.type==="ask" && story.marks[beat.key]===undefined) return;
+  if (beat.type==="task" && taskMoves().length<beat.pieces.length) return;
+  nudge("");
+  const newChapter = story.beat === chapter.beats.length-1;
+  if (!newChapter) story.beat++;
+  else if (story.chapter < chapters.length-1) {
+    story.chapter++;
+    story.beat=0;
+    story.moves={};
+    engine?.arrange([],false);
+  } else {
+    story.finished=true;
+    voice("wave",3.3);
+  }
+  persist();
+  renderStory({ announce:!story.finished });
+  if (nextBeat.hidden) el("choice-list").querySelector("button")?.focus({preventScroll:true});
+}
+
+function openJournal() {
+  const finished = story.finished ? chapters.length : story.chapter;
+  const lines = chapters.slice(0,finished).map(({title,note})=>{
+    const entry = document.createElement("article");
+    const heading = document.createElement("h3");
+    const paragraph = document.createElement("p");
+    heading.textContent=title;
+    paragraph.textContent=note;
+    entry.append(heading,paragraph);
+    return entry;
+  });
+  if (!finished) {
+    const paragraph = document.createElement("p");
+    paragraph.textContent="故事每过完一幕，这里就会留下一页。";
+    lines.push(paragraph);
+  }
+  el("journal-content").replaceChildren(...lines);
+  journal.showModal();
+}
+
+function dismissInvitation() {
+  if (openInvitation >= 0 && !story.chats.includes(openInvitation)) {
+    story.chats.push(openInvitation);
+    persist();
+  }
+  openInvitation=-1;
+  recent=performance.now();
+  el("initiative").hidden=true;
+  el("initiative-dismiss").textContent="稍后聊";
+}
+
+function sendInvitation() {
+  const i = invitations.findIndex((_,index)=>!story.chats.includes(index));
+  if (i===-1) return;
+  openInvitation=i;
+  lastInvitation=performance.now();
+  const [question,options]=invitations[i];
+  el("initiative-title").textContent=named("小满主动问你");
+  bubbleLine(el("initiative-line"),question);
+  el("initiative-options").replaceChildren(...options.map(([label,reply])=>buttonFor(label,"story-choice",()=>{
+    if (openInvitation !== i || story.chats.includes(i)) return;
+    story.chats.push(i);
+    persist();
+    bubbleLine(el("initiative-line"),reply);
+    el("initiative-options").replaceChildren();
+    el("initiative-dismiss").textContent="接着看故事";
+    voice("nod",2.7);
+    el("initiative-dismiss").focus({preventScroll:true});
+  })));
+  el("initiative").hidden=false;
+  voice("ask",2.6);
+}
+
+nextBeat.addEventListener("click",advance);
+el("journal-open").addEventListener("click",openJournal);
+el("initiative-dismiss").addEventListener("click",dismissInvitation);
+app.addEventListener("pointerdown",()=> { recent=performance.now(); });
+app.addEventListener("keydown",()=> { recent=performance.now(); });
+window.setInterval(()=>{
+  const time=performance.now();
+  if (activeScreen==="play" && !document.hidden && !journal.open && !grab && openInvitation<0 && time-recent>15000 && time-lastInvitation>51000) sendInvitation();
+},950);
+
+drawStageSpots = layoutSpots;
+onSceneChange = next => {
+  el("journal-open").hidden = next!=="play";
+  recent=performance.now();
+  if (next==="play") renderStory({ announce:true });
+  else {
+    dragPreview.hidden=true;
+    dock.hidden=true;
+    spots.hidden=true;
+    spotNodes=[];
+    grab=null;
+    if (openInvitation>=0) dismissInvitation();
+  }
+};
+onSceneChange(activeScreen);
 </script>
 </body>
 </html>
