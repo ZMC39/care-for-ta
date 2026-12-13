@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#192f2a">
+  <meta name="description" content="捏一个 3D 小伙伴，在窗边的小屋里互相照顾。">
+  <title>窗边有光</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='3' y='3' width='42' height='42' rx='13' fill='%233a503d'/%3E%3Cpath fill='%23f9db83' d='M24 8c1 10 6 15 16 16-10 1-15 6-16 16-1-10-6-15-16-16 10-1 15-6 16-16Z'/%3E%3C/svg%3E">
+  <style>
+:root {
+  color-scheme: dark;
+  --night: #192f2a;
+  --line: #b8c4a5;
+  --cream: #fbf4df;
+  --green: #263d32;
+  --muted: #536255;
+  --light-green: #e6eacc;
+  --amber: #f2d591;
+  --serif: "Songti SC", "Noto Serif CJK SC", serif;
+  font: 16px/1.46 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100svh; color: var(--cream);
+  background: radial-gradient(ellipse at 25% -20%, #41604c, transparent 64%), var(--night);
+}
+[hidden] { display: none !important; }
+button { color: inherit; font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #ad6a31; outline-offset: 3px; }
+.top {
+  max-width: 1440px; padding: 22px 40px 16px; margin: auto;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 11px;
+  font: 700 1.43rem var(--serif); letter-spacing: .12em;
+}
+.brand-mark {
+  width: 39px; height: 39px; border: 1px solid #d4c68b73; border-radius: 13px;
+  display: grid; place-items: center; background: #3a5440; color: #ffe3a0; font: 1.6rem/1 system-ui;
+}
+.top-action {
+  background: #365345; border: 1px solid #708674; border-radius: 23px;
+  padding: 8px 16px; font-size: .875rem;
+}
+.top-action:hover { background: #426553; }
+.game {
+  max-width: 1440px; margin: auto; padding: 0 40px 24px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(325px, 365px); gap: 15px;
+}
+.stage {
+  position: relative; isolation: isolate; min-width: 0; min-height: 640px; overflow: hidden;
+  border: 1px solid #aab58d; border-radius: 24px; box-shadow: 0 18px 32px #0f211e6b;
+  background: radial-gradient(ellipse at 40% 29%, #f5f3cc 0, #d7e1b9 38%, #a8bf94 78%, #83a182);
+}
+.game[data-screen="play"] .stage {
+  background: radial-gradient(ellipse at 50% 42%, #eeebbc 0, #becda4 42%, #6e907b 100%);
+}
+#world { width: 100%; height: 100%; position: absolute; inset: 0; touch-action: none; cursor: grab; }
+#world.dragging { cursor: grabbing; }
+.game[data-screen="play"] #world.can-touch { cursor: pointer; }
+.stage-top, .stage-bottom {
+  position: absolute; z-index: 1; left: 18px; right: 18px; display: flex;
+  align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;
+}
+.stage-top { top: 17px; }
+.stage-bottom { bottom: 16px; }
+.stage-label, .sound, .stage-instruction, .orbit {
+  color: #263d32; background: #fff8e6e8; border: 1px solid #fffdeac4;
+  border-radius: 22px; box-shadow: 0 3px 10px #314f361c; font-size: .875rem;
+}
+.stage-label, .stage-instruction { padding: 8px 12px; }
+.stage-label { font-weight: 700; }
+.sound {
+  pointer-events: auto; display: grid; place-items: center; height: 41px; width: 41px; padding: 0;
+}
+.sound[aria-pressed="true"], .sound:hover { background: #f5d99a; }
+.orbit { display: flex; pointer-events: auto; overflow: hidden; align-items: center; }
+.orbit button {
+  min-width: 43px; min-height: 41px; padding: 0 7px; border: 0; background: transparent;
+}
+.orbit button:hover, .orbit button:focus-visible { background: #eee2b8; outline-offset: -3px; }
+.orbit button:first-child, .orbit button:last-child { font-size: 1.28rem; }
+.stage-instruction { font-size: .8125rem; }
+.toast {
+  position: absolute; z-index: 2; bottom: 70px; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 36px); padding: 11px 15px; min-height: 44px;
+  display: flex; align-items: center; gap: 9px; background: #fff8e8f5; border: 1px solid #dfd3a2;
+  color: #33432e; border-radius: 16px; box-shadow: 0 4px 18px #213a2d30;
+  animation: appear .22s ease-out; font-weight: 650; text-wrap: pretty; pointer-events: none;
+}
+.toast-icon { color: #a56822; }
+@keyframes appear { from { opacity: 0; transform: translate(-50%, 7px); } }
+.graphics-status {
+  position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(85%, 390px); padding: 15px; background: var(--cream); color: var(--green); border-radius: 12px;
+  text-align: center;
+}
+.panel {
+  color-scheme: light; min-width: 0; background: var(--cream); color: var(--green); padding: 23px 19px 19px;
+  border: 1px solid #fffaeb; border-radius: 24px; box-shadow: 0 18px 32px #0f211e6b;
+}
+h1 { margin: 0; font: 750 clamp(1.65rem, 2.6vw, 2.25rem)/1.25 var(--serif); letter-spacing: .035em; }
+.sub { margin: 8px 0 17px; color: var(--muted); font-size: .875rem; }
+.customizer { display: grid; gap: 12px; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.options legend { font-size: .9rem; font-weight: 750; margin: 0 0 6px; padding: 0; }
+.options-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick { position: relative; min-width: 0; }
+.pick input, .modes input, .sr-only { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sr-only { overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pick span {
+  border-radius: 9px; border: 1px solid #d6d8bf; min-height: 37px; padding: 5px 9px;
+  display: grid; place-items: center; cursor: pointer; background: #fff9e9;
+  font-size: .875rem; font-weight: 600;
+}
+.pick.color span { min-width: 44px; padding: 0; }
+.swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #23362350; }
+.pick input:checked + span { background: #dce5c9; border-color: #718868; box-shadow: inset 0 0 0 1px #718868; }
+.pick span:hover { border-color: #879a71; }
+.pick input:focus-visible + span, .modes input:focus-visible + span { outline: 3px solid #ad6a31; outline-offset: 2px; }
+.create-actions { display: flex; gap: 8px; margin-top: 19px; }
+.create-actions button { border-radius: 12px; min-height: 45px; padding: 7px 11px; font-weight: 700; }
+.shuffle { border: 1px solid #bac4a4; background: #eff0d9; flex: none; font-size: .875rem; }
+.shuffle:hover { background: #e1e6c8; }
+.primary { flex: 1; border: 1px solid #37553e; background: #385740; color: #fff7e3; }
+.primary:hover { background: #487253; }
+.modes {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
+  border-radius: 12px; background: #e7e9d3; border: 1px solid #d6dac2;
+}
+.modes label { position: relative; display: grid; }
+.modes span {
+  display: grid; place-items: center; min-height: 42px; text-align: center;
+  padding: 4px; cursor: pointer; border-radius: 8px; font-weight: 700; font-size: .9rem;
+}
+.modes input:checked + span { background: #385740; color: #fff7e3; }
+.tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 14px; }
+.tool {
+  min-height: 100px; border-radius: 13px; padding: 10px 5px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  font-weight: 700; font-size: .9rem; background: #fff9e9; border: 1px solid #d8dac2;
+}
+.tool:hover, .tool[aria-pressed="true"] { background: #e5ead0; border-color: #8ea280; }
+.tool-icon {
+  border-radius: 12px; display: grid; place-items: center; width: 43px; height: 43px;
+  color: #45644a; background: #e9edd7;
+}
+.tool:nth-child(2) .tool-icon { background: #f6e1cc; color: #95623e; }
+.tool:nth-child(3) .tool-icon { background: #f8e6b9; color: #96672f; }
+.tool:nth-child(4) .tool-icon { background: #efddd6; color: #9b5d58; }
+.tool-icon svg, #plant-icon svg { width: 25px; height: 25px; }
+.plant-progress {
+  display: flex; align-items: center; gap: 9px; margin-top: 16px; padding: 10px 11px;
+  background: #eaeed8; color: #40583d; border-radius: 10px; font-size: .875rem;
+}
+#plant-icon { display: grid; place-items: center; flex: none; }
+.noscript { text-align: center; }
+@media (min-width: 810px) and (min-height: 900px) {
+  .stage { min-height: min(760px, calc(100svh - 110px)); }
+}
+@media (max-width: 1050px) {
+  .top { padding-inline: 20px; }
+  .game { padding-inline: 20px; }
+}
+@media (max-width: 780px) {
+  .top { padding: 12px 12px 10px; }
+  .brand { font-size: 1.3rem; }
+  .game { display: flex; flex-direction: column; gap: 9px; padding: 0 10px 12px; }
+  .stage { min-height: clamp(330px, 75vw, 460px); border-radius: 16px; }
+  .stage-top, .stage-bottom { left: 8px; right: 8px; }
+  .stage-top { top: 8px; } .stage-bottom { bottom: 8px; }
+  .stage-instruction, .stage-label { padding: 6px 8px; }
+  .toast { bottom: 57px; }
+  .panel { padding: 15px 12px 12px; border-radius: 16px; }
+  .customizer { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .options-row { gap: 4px; }
+  .pick span { min-height: 35px; padding-inline: 5px; }
+  .pick.color span { min-width: 32px; }
+  .tool-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  .tool { min-height: 81px; font-size: .8125rem; }
+}
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+.stage.has-tool .stage-instruction {
+  background: #f9dda2; border-color: #fff2ca; color: #4c3c25; font-weight: 700;
+}
+.fine-tune {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+  margin-top: 13px; padding: 8px 9px 5px; background: #eaeed8; border-radius: 10px;
+}
+.fine-tune label { display: grid; gap: 1px; font-size: .8125rem; font-weight: 700; }
+.fine-tune input { width: 100%; min-width: 0; min-height: 22px; margin: 0; accent-color: #52704d; }
+.name-field {
+  display: flex; align-items: center; gap: 10px;
+  margin: 12px 0 14px; font-size: .875rem; font-weight: 700;
+}
+.name-field span { flex: none; }
+.name-field input {
+  border: 1px solid #cad1b5; border-radius: 9px; background: #fffaed; color: var(--green);
+  width: 100%; min-width: 0; min-height: 37px; padding: 6px 9px; font: inherit; font-size: 1rem;
+}
+.create .customizer { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 6px; }
+.create .options-row { gap: 4px; }
+.create .pick span { padding: 4px 6px; }
+.create .pick.color span { min-width: 32px; }
+.stage-label { max-width: calc(100% - 48px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.play h1 { overflow-wrap: anywhere; }
+@media (max-width: 380px) {
+  .stage-instruction { font-size: .75rem; }
+  .orbit button { min-width: 36px; }
+}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>窗边有光</span></div>
+    <button id="edit" class="top-action" type="button" hidden>调整外貌</button>
+  </header>
+
+  <main id="app" class="game" data-screen="create">
+    <section id="stage" class="stage" aria-label="3D 场景">
+      <canvas id="world" aria-label="3D 小满。拖动旋转视角，点击小满可互动。"></canvas>
+      <div class="stage-top">
+        <span class="stage-label" id="scene-label">小满的工坊</span>
+        <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="环境音">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6m0-6-5 6" id="sound-path"/></svg>
+        </button>
+      </div>
+      <div id="webgl-status" class="graphics-status" role="status" hidden></div>
+      <div class="toast" id="feedback" role="status" aria-live="polite" hidden>
+        <span class="toast-icon" aria-hidden="true">✦</span>
+        <span id="reply"></span>
+      </div>
+      <div class="stage-bottom">
+        <span class="stage-instruction" id="stage-instruction">拖动查看不同角度</span>
+        <div class="orbit" aria-label="旋转视角">
+          <button type="button" id="turn-left" aria-label="向左转动">↶</button>
+          <button type="button" id="front" aria-label="回到正面">正面</button>
+          <button type="button" id="turn-right" aria-label="向右转动">↷</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel create" id="create-panel" aria-labelledby="create-title">
+      <h1 id="create-title">捏一个小伙伴</h1>
+      <label class="name-field" for="companion-name"><span>她的名字</span>
+        <input id="companion-name" type="text" autocomplete="off" maxlength="24" placeholder="小满">
+      </label>
+      <div class="customizer" id="customizer"></div>
+      <div class="fine-tune">
+        <label for="cheeks">脸颊宽度<input id="cheeks" type="range" min="0" max="100" value="50"></label>
+        <label for="spacing">眼距<input id="spacing" type="range" min="0" max="100" value="50"></label>
+        <label for="eyeSize">眼睛大小<input id="eyeSize" type="range" min="0" max="100" value="50"></label>
+        <label for="chin">下巴长度<input id="chin" type="range" min="0" max="100" value="50"></label>
+        <label for="nose">鼻子大小<input id="nose" type="range" min="0" max="100" value="50"></label>
+        <label for="lipWidth">嘴巴宽度<input id="lipWidth" type="range" min="0" max="100" value="50"></label>
+      </div>
+      <div class="create-actions">
+        <button class="shuffle" type="button" id="shuffle">随机外貌</button>
+        <button class="primary" type="button" id="enter">一起回小屋</button>
+      </div>
+    </section>
+
+    <section class="panel play" id="play-panel" aria-labelledby="play-title" hidden>
+      <h1 id="play-title">小满的小屋</h1>
+      <p class="sub">点她打招呼，轻划头顶摸摸她。</p>
+      <fieldset class="modes">
+        <legend class="sr-only">互动方向</legend>
+        <label><input name="mode" type="radio" value="give" checked><span id="give-mode">照顾她</span></label>
+        <label><input name="mode" type="radio" value="receive"><span>让她陪我</span></label>
+      </fieldset>
+      <div class="tool-grid" id="tools" aria-label="互动道具"></div>
+      <div class="plant-progress" aria-live="polite">
+        <span id="plant-icon" aria-hidden="true"></span><span id="plant-note"></span>
+      </div>
+    </section>
+  </main>
+  <noscript><p class="noscript">请启用 JavaScript 来玩《窗边有光》。</p></noscript>
+  
+  
+<script>
+"use strict";
+
+window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
+  const gl = canvas.getContext("webgl", { alpha: true, antialias: true, powerPreference: "low-power" });
+  if (!gl) throw new Error("无法启动 WebGL");
+
+  const vertexSource = `
+    attribute vec3 aPosition;
+    attribute vec3 aNormal;
+    uniform mat4 uViewProjection;
+    uniform mat4 uModel;
+    uniform mat3 uNormal;
+    uniform float uChin;
+    varying vec3 vNormal;
+    varying vec3 vPosition;
+    void main() {
+      float lower = max(0.0, -aPosition.y);
+      vec3 shaped = vec3(aPosition.x, aPosition.y - uChin * lower * lower, aPosition.z);
+      vec4 p = uModel * vec4(shaped, 1.0);
+      vPosition = p.xyz;
+      vNormal = uNormal * vec3(aNormal.x, aNormal.y / (1.0 + 2.0 * uChin * lower), aNormal.z);
+      gl_Position = uViewProjection * p;
+    }`;
+  const fragmentSource = `
+    precision mediump float;
+    varying vec3 vNormal;
+    varying vec3 vPosition;
+    uniform vec4 uColor;
+    uniform vec3 uEye;
+    uniform float uGlow;
+    void main() {
+      vec3 n = normalize(vNormal);
+      vec3 light = normalize(vec3(-4.0, 6.0, 6.0));
+      float daylight = max(dot(n, light), 0.0);
+      float sky = n.y * 0.5 + 0.5;
+      vec3 warm = vec3(1.12, 1.04, 0.89);
+      vec3 cool = vec3(0.60, 0.74, 0.68);
+      vec3 shade = mix(cool, vec3(0.90, 0.98, 0.92), sky) * 0.70 + warm * daylight * 0.43;
+      vec3 view = normalize(uEye - vPosition);
+      float rim = pow(1.0 - max(dot(n, view), 0.0), 4.0) * 0.13;
+      vec3 pixel = uColor.rgb * shade + vec3(1.0, 0.92, 0.68) * rim;
+      pixel = mix(pixel, uColor.rgb, uGlow);
+      gl_FragColor = vec4(pixel, uColor.a);
+    }`;
+
+  function compile(type, code) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, code);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    return shader;
+  }
+
+  const program = gl.createProgram();
+  gl.attachShader(program, compile(gl.VERTEX_SHADER, vertexSource));
+  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragmentSource));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const position = gl.getAttribLocation(program, "aPosition");
+  const normal = gl.getAttribLocation(program, "aNormal");
+  const uniform = {};
+  for (const name of ["ViewProjection", "Model", "Normal", "Color", "Eye", "Glow", "Chin"]) {
+    uniform[name] = gl.getUniformLocation(program, "u" + name);
+  }
+
+  function mesh(points, faces) {
+    const vertices = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points), gl.STATIC_DRAW);
+    const indices = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(faces), gl.STATIC_DRAW);
+    return { vertices, indices, count: faces.length };
+  }
+
+  function lathe(profile, slices = 28) {
+    const points = [];
+    const faces = [];
+    profile.forEach(([radius, y], row) => {
+      const before = profile[Math.max(0, row - 1)];
+      const after = profile[Math.min(profile.length - 1, row + 1)];
+      const dy = after[1] - before[1];
+      const dr = after[0] - before[0];
+      const length = Math.hypot(dy, dr) || 1;
+      for (let side = 0; side <= slices; side += 1) {
+        const angle = 2 * Math.PI * side / slices;
+        const x = Math.cos(angle);
+        const z = Math.sin(angle);
+        points.push(radius * x, y, radius * z, x * dy / length, -dr / length, z * dy / length);
+        if (row < profile.length - 1 && side < slices) {
+          const a = row * (slices + 1) + side;
+          const b = a + slices + 1;
+          faces.push(a, b, a + 1, a + 1, b, b + 1);
+        }
+      }
+    });
+    return mesh(points, faces);
+  }
+
+  function cube() {
+    const points = [];
+    const faces = [];
+    const sides = [
+      [[1,0,0], [[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]]],
+      [[-1,0,0], [[-1,-1,1],[-1,1,1],[-1,1,-1],[-1,-1,-1]]],
+      [[0,1,0], [[-1,1,-1],[-1,1,1],[1,1,1],[1,1,-1]]],
+      [[0,-1,0], [[-1,-1,1],[-1,-1,-1],[1,-1,-1],[1,-1,1]]],
+      [[0,0,1], [[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]],
+      [[0,0,-1], [[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]]]
+    ];
+    for (const [n, corners] of sides) {
+      const base = points.length / 6;
+      corners.forEach((corner) => points.push(...corner, ...n));
+      faces.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    return mesh(points, faces);
+  }
+
+  const sphere = lathe(Array.from({ length: 25 }, (_, i) => {
+    const angle = -Math.PI / 2 + Math.PI * i / 24;
+    return [Math.cos(angle), Math.sin(angle)];
+  }));
+  const jaw = lathe([[0,-1],[.34,-.96],[.63,-.84],[.86,-.61],[.96,-.29],[1,.06],[.96,.39],[.84,.66],[.61,.87],[.3,.97],[0,1]]);
+  const rock = lathe([[0,-1],[.84,-1],[1,-.64],[1,.62],[.84,1],[0,1]], 48);
+  const skirt = lathe([[0,-1],[.91,-1],[1,-.88],[.91,-.66],[.66,.25],[.51,.9],[.46,1],[0,1]]);
+  const pot = lathe([[0,-1],[.65,-1],[.73,-.9],[.93,.68],[1,.74],[1,.98],[.82,1],[0,1]]);
+  const box = cube();
+
+  const identity = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  const tau = Math.PI * 2;
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  const unit = (a) => {
+    const length = Math.hypot(...a) || 1;
+    return a.map((v) => v / length);
+  };
+  const between = (a, b) => a.map((v, i) => v - b[i]);
+  const mix = (a, b, weight) => a.map((v, i) => v + (b[i] - v) * weight);
+
+  function multiply(a, b) {
+    const matrix = new Float32Array(16);
+    for (let c = 0; c < 4; c += 1) {
+      for (let r = 0; r < 4; r += 1) {
+        matrix[c*4+r] = a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+      }
+    }
+    return matrix;
+  }
+
+  function transform(t, s = [1,1,1], rx = 0, ry = 0, rz = 0) {
+    const a = Math.cos(rx), b = Math.sin(rx);
+    const c = Math.cos(ry), d = Math.sin(ry);
+    const e = Math.cos(rz), f = Math.sin(rz);
+    return new Float32Array([
+      c*e*s[0], (a*f+b*d*e)*s[0], (b*f-a*d*e)*s[0], 0,
+      -c*f*s[1], (a*e-b*d*f)*s[1], (b*e+a*d*f)*s[1], 0,
+      d*s[2], -b*c*s[2], a*c*s[2], 0, ...t, 1
+    ]);
+  }
+
+  function viewMatrix(eye, target) {
+    const z = unit(between(eye, target));
+    const x = unit(cross([0,1,0], z));
+    const y = cross(z, x);
+    return new Float32Array([
+      x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0,
+      -dot(x, eye), -dot(y, eye), -dot(z, eye), 1
+    ]);
+  }
+
+  function projection(aspect) {
+    const f = 1 / Math.tan(Math.PI * 0.087);
+    const near = .15;
+    const far = 32;
+    return new Float32Array([
+      f / aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1,
+      0,0,2*far*near/(near-far),0
+    ]);
+  }
+
+  let activeMesh;
+  let viewProjection;
+  const rgb = new Map();
+
+  function paint(model, object, color, glow = 0, chin = 0) {
+    if (!rgb.has(color)) {
+      const n = Number.parseInt(color.slice(1), 16);
+      rgb.set(color, [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1]);
+    }
+    if (activeMesh !== object) {
+      activeMesh = object;
+      gl.bindBuffer(gl.ARRAY_BUFFER, object.vertices);
+      gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 24, 0);
+      gl.vertexAttribPointer(normal, 3, gl.FLOAT, false, 24, 12);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, object.indices);
+    }
+    const x = model[0]**2 + model[1]**2 + model[2]**2;
+    const y = model[4]**2 + model[5]**2 + model[6]**2;
+    const z = model[8]**2 + model[9]**2 + model[10]**2;
+    gl.uniformMatrix4fv(uniform.Model, false, model);
+    gl.uniformMatrix3fv(uniform.Normal, false, [
+      model[0]/x,model[1]/x,model[2]/x, model[4]/y,model[5]/y,model[6]/y, model[8]/z,model[9]/z,model[10]/z
+    ]);
+    gl.uniform4fv(uniform.Color, rgb.get(color));
+    gl.uniform1f(uniform.Glow, glow);
+    gl.uniform1f(uniform.Chin, chin);
+    gl.drawElements(gl.TRIANGLES, object.count, gl.UNSIGNED_SHORT, 0);
+  }
+
+  function shape(parent, object, t, s, color, rx = 0, ry = 0, rz = 0, glow = 0, chin = 0) {
+    paint(multiply(parent, transform(t, s, rx, ry, rz)), object, color, glow, chin);
+  }
+
+  function ball(parent, t, s, color, rx = 0, ry = 0, rz = 0, glow = 0) {
+    shape(parent, sphere, t, s, color, rx, ry, rz, glow);
+  }
+
+  function bar(parent, a, b, radius, color, object = sphere) {
+    const offset = between(b, a);
+    const y = unit(offset);
+    const x = unit(cross(y, Math.abs(y[2]) > .92 ? [1,0,0] : [0,0,1]));
+    const z = cross(x, y);
+    const center = mix(a, b, .5);
+    const length = Math.hypot(...offset) / 2 + (object === sphere ? radius * .72 : 0);
+    const model = new Float32Array([
+      ...x.map((v) => v*radius), 0, ...y.map((v) => v*length), 0,
+      ...z.map((v) => v*radius), 0, ...center, 1
+    ]);
+    paint(multiply(parent, model), object, color);
+  }
+
+  function line(parent, points, radius, color) {
+    for (let i = 1; i < points.length; i += 1) bar(parent, points[i - 1], points[i], radius, color);
+  }
+
+  const softMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let scene = "create";
+  let plantGrowth = 0;
+  let yaw = .13;
+  let targetYaw = .13;
+  let zoom = 1;
+  let action = null;
+  let lastFrame = 0;
+  let request = 0;
+  let contextLost = false;
+  let camera = [0, 0, 0];
+  let targetLook = [0, 0];
+  let gaze = [0, 0];
+  let nextBlink = 0;
+  let blinkStart = -1;
+  let headPosition = [0, 3.02, .30];
+  let bodyFoot = [0,.30,.15];
+
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const ease = (value) => {
+    const t = clamp(value, 0, 1);
+    return t*t*(3-2*t);
+  };
+
+  function flower(parent, x, y, z, color, size) {
+    bar(parent, [x,y,z], [x,y+size*.92,z], size*.067, "#648c4c");
+    for (let p = 0; p < 5; p += 1) {
+      const angle = p * tau / 5;
+      ball(parent, [x+Math.cos(angle)*size*.36,y+size*.95,z+Math.sin(angle)*size*.36],
+        [size*.24,size*.12,size*.24], color);
+    }
+    ball(parent, [x,y+size*1.01,z], [size*.19,size*.15,size*.19], "#f6bd55");
+  }
+
+  function tree(x, y, z, size, color) {
+    bar(identity, [x,y,z], [x,y+size*.82,z], size*.10, "#9d6f4c");
+    ball(identity, [x,y+size*.77,z], [size*.49,size*.55,size*.45], color, 0, 0, -.13);
+    ball(identity, [x+size*.22,y+size*1.02,z-size*.09], [size*.40,size*.45,size*.37], "#9eb76b");
+    ball(identity, [x-size*.22,y+size*.88,z+size*.08], [size*.32,size*.39,size*.33], "#789e72");
+  }
+
+  function cup(parent, at, color, scale = 1) {
+    const p = multiply(parent, transform(at, [scale,scale,scale]));
+    shape(p, pot, [0,0,0], [.16,.17,.15], color);
+    ball(p, [0,.159,0], [.128,.012,.122], "#a36d3e");
+    line(p, [[.15,.1,0],[.22,.15,0],[.28,.11,0],[.28,.02,0],[.20,-.06,0],[.15,-.06,0]], .025, color);
+  }
+
+  function plant(progress) {
+    const p = multiply(identity, transform([2.03,.55,.88]));
+    shape(p, pot, [0,0,0], [.27,.29,.24], "#cd865b");
+    ball(p, [0,.27,0], [.21,.017,.19], "#654a36");
+    if (progress === 0) return;
+    bar(p, [0,.27,0], [-.03,.68,0], .032, "#638e4c");
+    ball(p, [-.13,.48,0], [.17,.067,.078], "#9cb96a", 0, -.2, -.42);
+    ball(p, [.13,.56,0], [.15,.07,.08], "#83a955", 0, 0, .5);
+    if (progress >= 2) {
+      flower(p, -.04,.58,0,"#f9e391", .25);
+      flower(p, .12,.48,.06,"#efb38b", .20);
+    }
+    if (progress >= 3) {
+      flower(p, -.19,.61,-.06,"#ffebbd", .20);
+      flower(p, .04,.62,-.13,"#f9c77d", .31);
+    }
+  }
+
+  function setting(time) {
+    if (scene === "create") {
+      shape(identity, rock, [0,.01,0], [2.53,.18,1.82], "#8caa79");
+      shape(identity, rock, [0,.16,0], [2.48,.13,1.77], "#bed193");
+      ball(identity, [0,.285,.03], [.80,.034,.52], "#9ab47f");
+      tree(-1.74,.26,-.45,.96,"#89a975");
+      tree(1.77,.25,-.54,.68,"#91ab79");
+      flower(identity,-1.49,.28,.72,"#ffe8a5",.24);
+      flower(identity,-1.28,.27,.84,"#f6bd9d",.18);
+      flower(identity,1.55,.28,.72,"#f9e8b5",.23);
+      flower(identity,1.76,.27,.48,"#f4c48e",.19);
+      ball(identity, [1.18,.39,-.63], [.26,.13,.2], "#a5b58d");
+      ball(identity, [-1.07,.38,-.66], [.26,.12,.18], "#b1bfa1");
+      return;
+    }
+    shape(identity, rock, [0,.00,0], [2.91,.19,2.07], "#986949");
+    shape(identity, rock, [0,.14,0], [2.88,.13,2.02], "#ceaa77");
+    for (let i = -3; i <= 3; i += 1) {
+      const z = i * .48;
+      const width = Math.sqrt(1 - (z / 2.02)**2) * 2.74;
+      shape(identity, box, [0,.267,z], [width,.024,.229], i % 2 ? "#ddb684" : "#e8c295");
+    }
+    ball(identity, [0,.286,.27], [1.22,.029,.88], "#a0b782");
+    ball(identity, [0,.304,.27], [1.13,.024,.79], "#b8c793");
+    ball(identity, [0,.321,.03], [.71,.022,.53], "#9cad7b");
+    const frame = "#a86e4c";
+    for (const sign of [-1, 1]) {
+      shape(identity, box, [sign*1.25,1.92,-1.51], [.12,1.38,.13], frame, 0, 0, 0);
+      shape(identity, box, [sign*.71,2.68,-1.61], [.54,.58,.025], "#e2e8ae", 0,0,0,.46);
+      shape(identity, box, [sign*.71,1.57,-1.61], [.54,.52,.025], "#c9d7a1", 0,0,0,.32);
+    }
+    shape(identity, box, [0,3.29,-1.51], [1.4,.13,.18], frame);
+    shape(identity, box, [0,2.10,-1.50], [1.22,.074,.11], "#bb895c");
+    shape(identity, box, [0,2.16,-1.49], [.066,1.13,.10], "#b78660");
+    shape(identity, box, [0,1.01,-1.48], [1.45,.1,.28], "#b98257");
+    const stool = multiply(identity, transform([-1.95,.31,.45], [1,1,1],0,.18));
+    for (const x of [-.22,.22]) {
+      for (const z of [-.19,.19]) shape(stool, box, [x,.25,z], [.06,.25,.06], "#906b48");
+    }
+    shape(stool, rock, [0,.51,0], [.36,.073,.31], "#bb8e61");
+    cup(stool, [0,.70,0], "#f6e2ab", .78);
+    tree(1.91,.29,-1.00,.75,"#9eb072");
+    flower(identity,-1.94,.28,-.88,"#f3bc8c",.34);
+    flower(identity,-2.13,.28,-.61,"#f7e198",.24);
+    plant(plantGrowth);
+    for (let i = 0; i < 6; i += 1) {
+      const phase = softMotion ? i : time*.65 + i;
+      const x = -2.2 + (i * .89) % 4.4 + Math.sin(phase)*.08;
+      const y = 1.19 + (i * .47) % 2.2 + Math.cos(phase)*.11;
+      ball(identity, [x,y,-.82 + (i*.41) % .64], [.023,.024,.023], "#fff2bc", 0,0,0,.92);
+    }
+  }
+
+  const skins = [
+    ["#f5c5a1","#ee9b8b","#c97969"], ["#e8a77a","#dd866c","#ad5f57"],
+    ["#bd8057","#bc6759","#8b4e47"], ["#925c45","#a85d54","#703c39"]
+  ];
+  const hairs = [
+    ["#523529","#6d4937"], ["#2f3036","#44444b"], ["#8d4e35","#ad6947"], ["#a97b49","#c69b63"]
+  ];
+  const clothes = [
+    ["#629481","#89b09a"], ["#cd806e","#e1a491"], ["#6396ae","#8eb4c4"], ["#b89453","#d8b671"]
+  ];
+
+  function hair(parent, kind, main, bright, faceWidth, swing) {
+    const b = faceWidth;
+    ball(parent, [0,.12,-.14], [.78*b,.86,.69], main);
+    switch (kind) {
+      case 1:
+        for (const sign of [-1,1]) {
+          ball(parent, [sign*.68*b,.17,-.08], [.20,.53,.35], main, 0,0,-sign*.13+swing*.5);
+          ball(parent, [sign*.69*b,-.37,-.29], [.20,.70,.24], bright, 0,0,sign*.12+swing);
+          ball(parent, [sign*.81*b,.34,-.26], [.14,.15,.15], "#f5ce83");
+          ball(parent, [sign*.79*b,-.52,-.23], [.17,.53,.21], main, .12,0,-sign*.19+swing);
+        }
+        break;
+      case 2:
+        ball(parent, [0,.82,-.25], [.38,.35,.36], main);
+        ball(parent, [.05,.95,-.15], [.27,.21,.26], bright, 0,0,.18);
+        ball(parent, [0,.70,-.25], [.34,.065,.35], "#e0aa83");
+        for (const sign of [-1,1]) ball(parent, [sign*.67*b,.04,-.14], [.16,.43,.32], main, 0,0,-sign*.12);
+        break;
+      default:
+        for (const sign of [-1,1]) {
+          ball(parent, [sign*.63*b,-.11,-.16], [.23,.68,.40], main, 0,0,-sign*.13+swing*.5);
+          ball(parent, [sign*.66*b,-.15,.11], [.13,.44,.19], bright, 0,0,-sign*.11);
+        }
+        break;
+    }
+    ball(parent, [-.28*b,.56,.32], [.49,.24,.32], main, .04,0,.44);
+    ball(parent, [-.28*b,.53,.46], [.44,.17,.22], bright, 0,0,.42);
+    ball(parent, [.28*b,.56,.38], [.38,.20,.28], main, .03,0,-.33);
+    ball(parent, [.28*b,.50,.49], [.35,.16,.16], bright, 0,0,-.36);
+    ball(parent, [-.54*b,.39,.34], [.16,.32,.20], main, 0,0,-.24);
+    ball(parent, [.57*b,.30,.34], [.14,.30,.16], main, 0,0,.29);
+    ball(parent, [.48*b,.42,.582], [.115,.036,.026], "#f0b96c",0,-.35,.26);
+    const clip = multiply(parent, transform([.48*b,.46,.587], [1,1,1],0,-.35,.26));
+    for (let i = 0; i < 5; i += 1) {
+      const a = i*tau/5;
+      ball(clip, [Math.cos(a)*.035, Math.sin(a)*.035, .007], [.025,.025,.014], "#ffe59e");
+    }
+    ball(clip, [0,0,.023], [.024,.024,.013], "#f0ad4e");
+  }
+
+  function eyes(parent, appearance, width, lid, smile, browLift) {
+    for (const sign of [-1,1]) {
+      const spacing = .255 + (appearance.spacing-50)*.0011;
+      const depth = .552 - (spacing-.255)*.28;
+      const size = 1 + (appearance.eyeSize-50)*.006;
+      const p = multiply(parent, transform([sign*spacing*width,.019,depth], [size,size,1], 0, sign*.25));
+      const closed = Math.max(lid, smile*.90, appearance.eyes === 1 ? .91 : 0);
+      const open = Math.max(.12, 1-closed);
+      if (closed > .77) {
+        const arc = smile > .45 || appearance.eyes === 1 ? .063 : -.016;
+        line(p, [[-.12,-.025,.047],[-.07,arc*.68,.056],[0,arc,.064],[.07,arc*.68,.057],[.12,-.025,.047]], .019, "#53382d");
+      } else {
+        const almond = appearance.eyes === 2 ? .80 : 1;
+        const eyelid = open * almond;
+        const x = gaze[0]*.035;
+        const y = gaze[1]*.026;
+        ball(p, [0,0,.019], [.148,.170*eyelid,.050], "#63463a",0,0,sign*.04);
+        ball(p, [0,-.010,.042], [.134,.148*eyelid,.046], "#ffefd8");
+        ball(p, [x,y-.007,.075], [.093,.122*eyelid,.037], "#80553e");
+        ball(p, [x,y-.004,.098], [.055,.093*eyelid,.025], "#372b29");
+        ball(p, [x-.026,y+.043*eyelid,.118], [.030,.033*eyelid,.012], "#fff8e8", 0,0,0,.90);
+        ball(p, [x+.034,y-.046*eyelid,.113], [.013,.014,.009], "#f3c78e", 0,0,0,.66);
+        bar(p, [sign*.118,.092*eyelid,.046], [sign*.147,.121*eyelid,.043], .013, "#614334");
+      }
+      const b = .219 + browLift;
+      line(p, [[-.101,b,.015],[-.041,b+.035,.023],[.030,b+.038,.025],[.087,b+.013,.013]], .021, "#65472f");
+    }
+  }
+
+  function face(root, a, time, pose, active, energy, sway) {
+    const [skin, blush, shade] = skins[a.skin];
+    const [main, bright] = hairs[a.hairColor];
+    const chin = (a.chin-50)*.0042;
+    const closesEyes = active === "pet" || active === "rest" || active === "flower";
+    const attention = active === "water" ? -.18*pose : 0;
+    const tilt = active === "pet" ? .20 : active === "wave" ? -.13 : .08;
+    const head = multiply(root, transform([.044*sway,2.73,0], [1,1,1],
+      -(gaze[1]*.16 + attention) + .066*pose, gaze[0]*.28-.09*pose, tilt*pose + sway*.049));
+    headPosition = [head[12], head[13], head[14]+.37];
+    const width = [1,.89,1.04][a.face] * (1 + (a.cheeks-50)*.0019);
+    const length = [1,1.06,.94][a.face];
+    shape(head, a.face === 2 ? jaw : sphere, [0,0,.013], [.704*width,.741*length,.613], skin,0,0,0,0,chin);
+    for (const sign of [-1,1]) {
+      ball(head, [sign*.686*width,-.040,.025], [.124,.183,.123], skin,0,0,-sign*.20);
+      ball(head, [sign*.755*width,-.055,.101], [.046,.093,.035], blush,0,0,-sign*.23);
+    }
+    hair(head, a.hair, main, bright, width, .07*sway-.05*energy);
+    const beat = (time-blinkStart)/.18;
+    const blink = softMotion || beat < 0 || beat > 1 ? 0 : Math.sin(beat*Math.PI)**1.4;
+    const happy = ["wave","heart","cheer","pet","flower"].includes(active) ? pose : 0;
+    eyes(head, a, width, Math.max(blink, closesEyes ? pose*.99 : 0), happy, .037*happy);
+    const noseSize = 1 + (a.nose-50)*.008;
+    ball(head, [0,-.13,.601], [.078*noseSize,.059*noseSize,.066*noseSize], skin);
+    for (const sign of [-1,1]) {
+      ball(head, [sign*.39*width,-.168,.492], [.115+.017*happy,.054,.037], blush,0,sign*.34,sign*.05);
+      for (let step = 0; step < 3; step += 1) {
+        ball(head, [sign*(.32 + step*.041)*width,-.122 + step*.013,.529-step*.013], [.011,.012,.010], shade);
+      }
+    }
+    const lips = 1 + (a.lipWidth-50)*.010;
+    const mouthY = -.275 - chin*.12;
+    const mouth = multiply(head, transform([0,mouthY,.559], [lips,1,1]));
+    const talking = ["cup","blanket","rest","cheer"].includes(active) ? pose*Math.max(0,energy) : 0;
+    const mouthOpen = .037*happy + .028*talking;
+    if (mouthOpen > .012) {
+      ball(mouth, [0,-.015,.010], [.082+.018*happy,.014+mouthOpen,.024], "#814a46");
+      ball(mouth, [0,-.029-mouthOpen*.35,.029], [.040,mouthOpen*.38,.010], "#d5887f");
+    }
+    line(mouth, [[-.094,.020+.024*happy,-.010],[-.049,-.015-mouthOpen*.22,.006],[0,-.022-mouthOpen*.36,.013],[.049,-.015-mouthOpen*.22,.006],[.094,.020+.024*happy,-.010]], .014, "#934f49");
+  }
+
+  function arm(root, side, skin, fabric, pose, active, energy, sway) {
+    const shoulder = [side*.36,1.86,.012];
+    const idleElbow = [side*.49,1.49+.016*sway,.065];
+    const idleHand = [side*.49,1.25+.030*sway,.14+.029*energy];
+    let elbow = idleElbow;
+    let hand = idleHand;
+    if (active === "wave" && side === 1) {
+      elbow = [.67,1.92,.10];
+      hand = [.82+.21*energy,2.27+.11*energy,.30+.03*energy];
+    } else if (active === "cheer") {
+      elbow = [side*.59,1.92,.12];
+      hand = [side*(.67+.18*energy),2.41+.15*energy,.30];
+    } else if (active === "heart") {
+      elbow = [side*.46,1.54,.22];
+      hand = [side*.10,1.78+.07*energy,.57];
+    } else if (active === "pet") {
+      elbow = [side*.52,1.55,.06];
+      hand = [side*.37,1.58,.40];
+    } else if (active === "rest") {
+      elbow = [side*.40,1.40,.12];
+      hand = [side*.23,1.46,.43];
+    } else if (active === "flower") {
+      elbow = [side*.42,1.65,.22];
+      hand = [side*.23,2.07,.62];
+    } else if (active === "water") {
+      elbow = [side*.41,1.56,.22];
+      hand = [.32+side*.21,1.53,.66];
+    } else if (active === "wave") {
+      elbow = [side*.48,1.48,.09];
+      hand = [side*.44,1.27,.19];
+    } else if (active) {
+      elbow = [side*.43,1.52,.16];
+      const forward = active === "cup" || active === "blanket" ? .90 : .62;
+      hand = [side*.24,1.64+.10*energy,forward];
+    }
+    elbow = mix(idleElbow, elbow, pose);
+    hand = mix(idleHand, hand, pose);
+    bar(root, shoulder, mix(shoulder,elbow,.68), .153, fabric);
+    bar(root, mix(shoulder,elbow,.68), elbow, .108, skin);
+    bar(root, elbow, hand, .091, skin);
+    ball(root, hand, [.104,.112,.079], skin, 0,0,-side*.23);
+    if (active === "wave" && side === 1 && pose > .22) {
+      ball(root, [hand[0]-.076*pose,hand[1]+.015*pose,hand[2]+.048*pose], [.041,.050,.037], skin,0,0,.55);
+    }
+    return hand;
+  }
+
+  function gift(root, left, right, active, time, pose) {
+    if (!active || active === "wave" || pose < .13) return;
+    const [x,y,z] = mix(left, right, .5);
+    if (["tea","cup"].includes(active)) {
+      cup(root, [x,y+.11,z+.10], "#f7dc9a");
+      for (let i = 0; i < 4; i += 1) {
+        const p = softMotion ? i/4 : (time*.60 + i/4) % 1;
+        ball(root, [x+Math.sin(p*5+i)*.05,y+.32+p*.31,z+.11], [.026,.044,.024], "#fff5de",0,0,0,.8);
+      }
+    }
+    if (active === "flower" || active === "water") {
+      if (active === "flower") {
+        flower(root,x-.09,y-.13,z+.11,"#f4a487",.38);
+        flower(root,x+.08,y-.12,z+.11,"#ffe59c",.30);
+      } else {
+        cup(root,[x+.06,y+.09,z+.11],"#a2c4bd");
+        for (let i = 0; i < 5; i += 1) {
+          const p = softMotion ? i/5 : (time*1.22 + i*.17)%1;
+          ball(root,[x+.24+p*.28,y+.17-p*.73,z+.14+p*.10],[.034,.05,.035],"#92d0ce",0,0,0,.55);
+        }
+      }
+    }
+    if (active === "rest" || active === "blanket") {
+      shape(root, box, [x,y-.11,z+.03], [.31,.06,.23], "#d5a1a0", .30,0,-.09);
+      shape(root, box, [x,y-.062,z+.03], [.29,.028,.06], "#eac5ab", .30,0,-.09);
+    }
+    if (["heart","cheer","pet"].includes(active) && pose > .50) {
+      for (let i = 0; i < 5; i += 1) {
+        const theta = i * tau / 5 + (softMotion ? 0 : time*.7);
+        const p = [Math.cos(theta)*(.72 + pose*.38),2.28+Math.sin(theta)*(.65+pose*.22),.82];
+        bar(root, [p[0]-.055,p[1],p[2]], [p[0]+.055,p[1],p[2]], .021, "#ffe7a2");
+        bar(root, [p[0],p[1]-.089,p[2]], [p[0],p[1]+.089,p[2]], .021, "#ffe7a2");
+      }
+    }
+  }
+
+  function character(time) {
+    const a = getAppearance();
+    const current = action && time-action.start < action.duration ? action : null;
+    const p = current ? clamp((time-current.start)/current.duration,0,1) : 0;
+    const pose = current ? Math.min(ease(p*6), ease((1-p)*5)) : 0;
+    const active = current?.kind;
+    const wave = active === "wave";
+    const energy = softMotion ? 0 : Math.sin(current ? p*Math.PI*(wave ? 7 : 4) : time*1.68);
+    const sway = softMotion ? 0 : Math.sin(time*1.48)+.25*Math.sin(time*2.31);
+    const hop = active === "cheer" && !softMotion ? Math.max(0,energy)*pose*.17 : 0;
+    const bounce = softMotion ? 0 : Math.sin(time*2.20)*.017 + hop;
+    const lean = active === "pet" ? gaze[0]*.15 + .12 : active === "water" ? .085 : -.022;
+    const root = transform([.055*sway+lean*pose,.29+bounce,.06], [1,1,1],
+      (active === "rest" ? .085 : active === "water" ? .12 : 0)*pose,
+      .035*sway + (active === "water" ? -.26*pose : 0), -.025+sway*.029-lean*pose*.43);
+    bodyFoot = [root[12],root[13],root[14]];
+    const [skin] = skins[a.skin];
+    const [fabric, trim] = clothes[a.outfit];
+    for (const side of [-1,1]) {
+      const lift = active === "wave" ? Math.max(0,energy)*pose*.048 : 0;
+      ball(root, [side*.19,.39-lift,0], [.139,.40,.135], "#f7ebcc");
+      ball(root, [side*.19,.134+lift,.112], [.181,.134,.272], "#835c46", lift,side*.08);
+      ball(root, [side*.19,.203+lift,.159], [.15,.035,.105], "#aa7a51", lift,side*.08);
+    }
+    shape(root, skirt, [0,.98,0], [.56,.52,.36], fabric, 0,0,.021*sway-.065*energy*pose);
+    ball(root, [0,1.64,0], [.414,.453,.333], "#f8e5c5");
+    ball(root, [0,1.56,.01], [.392,.347,.347], fabric);
+    ball(root, [0,2.027,0], [.156,.21,.155], skin);
+    for (const side of [-1,1]) {
+      ball(root, [side*.194,1.93,.227], [.092,.21,.073], trim, 0,side*.13,-side*.17);
+      ball(root, [side*.186,1.75,.335], [.037,.043,.022], "#f6cf79");
+    }
+    ball(root, [0,1.59,.343], [.143,.115,.039], trim);
+    ball(root, [0,1.64,.378], [.115,.032,.012], "#d2daba");
+    const left = arm(root, -1, skin, "#f8e5c5", pose, active, energy, sway);
+    const right = arm(root, 1, skin, "#f8e5c5", pose, active, energy, sway);
+    face(root, a, time, pose, active, energy, sway);
+    gift(root, left, right, active, time, pose);
+  }
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.enableVertexAttribArray(position);
+  gl.enableVertexAttribArray(normal);
+  gl.clearColor(0,0,0,0);
+
+  function frame(now) {
+    const dt = Math.min(.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+    const dpi = Math.min(1.65, devicePixelRatio || 1);
+    const width = Math.max(1, Math.round(canvas.clientWidth*dpi));
+    const height = Math.max(1, Math.round(canvas.clientHeight*dpi));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      gl.viewport(0,0,width,height);
+    }
+    yaw += (targetYaw - yaw) * (softMotion ? 1 : 1 - Math.exp(-dt*12));
+    const aspect = width / height;
+    const distance = (scene === "play" ? 9.22 : 8.55) * Math.max(1, 1.07/aspect) / zoom;
+    const center = scene === "play" ? 1.67 : 1.71;
+    camera = [Math.sin(yaw)*distance, center + distance*.17, Math.cos(yaw)*distance];
+    viewProjection = multiply(projection(aspect), viewMatrix(camera, [0,center,0]));
+    gl.uniformMatrix4fv(uniform.ViewProjection, false, viewProjection);
+    gl.uniform3fv(uniform.Eye, camera);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const time = now / 1000;
+    if (nextBlink === 0) nextBlink = time+2.50;
+    if (time >= nextBlink) {
+      blinkStart = time;
+      nextBlink = time+3.05+Math.random()*2.55;
+    }
+    const idle = softMotion ? [0,0] : [Math.sin(time*.71)*.15, Math.sin(time*.57)*.08];
+    const tracked = targetLook[0] === 0 && targetLook[1] === 0 ? idle : targetLook;
+    gaze = mix(gaze, tracked, softMotion ? 1 : 1-Math.exp(-dt*8.5));
+    setting(time);
+    character(time);
+    request = requestAnimationFrame(frame);
+  }
+
+  function project(point) {
+    const m = viewProjection;
+    const [x,y,z] = point;
+    const w = m[3]*x + m[7]*y + m[11]*z + m[15];
+    return [(m[0]*x + m[4]*y + m[8]*z + m[12])/w, (m[1]*x + m[5]*y + m[9]*z + m[13])/w];
+  }
+
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    cancelAnimationFrame(request);
+    contextLost = true;
+    report("3D 场景暂时中断，请刷新页面恢复。");
+  });
+  request = requestAnimationFrame(frame);
+
+  return {
+    screen(next) {
+      scene = next;
+      yaw = ((yaw + Math.PI) % tau + tau) % tau - Math.PI;
+      targetYaw = scene === "play" ? .11 : .13;
+      zoom = 1;
+      action = null;
+    },
+    rotate(delta) {
+      if (scene === "play") targetYaw = Math.max(-.59, Math.min(.59, targetYaw + delta));
+      else targetYaw += delta;
+    },
+    center() { targetYaw = Math.round(yaw/tau)*tau; zoom = 1; },
+    scale(amount) { zoom = Math.max(.85, Math.min(1.35, zoom + amount)); },
+    play(kind, duration) { action = { kind, duration, start: performance.now()/1000 }; },
+    growth(next) { plantGrowth = next; },
+    look(x, y) { targetLook = [clamp(x*1.3,-1,1),clamp(y*1.4,-1,1)]; },
+    touchesHead(x, y) {
+      if (contextLost || !viewProjection) return false;
+      const [cx,cy] = project(headPosition);
+      const [xEdge,yEdge] = project([headPosition[0]+.74,headPosition[1]+.74,headPosition[2]]);
+      return ((x-cx)/Math.max(.1,Math.abs(xEdge-cx)))**2 + ((y-cy)/Math.max(.12,Math.abs(yEdge-cy)))**2 < 1;
+    },
+    touchesCharacter(x, y) {
+      if (contextLost || !viewProjection) return false;
+      const [cx,cy] = project(headPosition);
+      const [,bottom] = project(bodyFoot);
+      const [edge] = project([headPosition[0]+.8,headPosition[1],headPosition[2]]);
+      return y >= bottom && y <= cy+.28 && Math.abs(x-cx) <= Math.max(.11, Math.abs(edge-cx)*1.10);
+    }
+  };
+};
+
+"use strict";
+
+const groups = [
+  { key: "face", title: "脸型", values: ["圆脸", "鹅蛋脸", "软方脸"] },
+  { key: "eyes", title: "眼睛", values: ["圆眼", "笑眼", "杏眼"] },
+  { key: "hair", title: "发型", values: ["短发", "双马尾", "丸子头"] },
+  { key: "skin", title: "肤色", values: ["浅桃", "暖杏", "小麦", "棕褐"], swatches: ["#f5c5a1", "#e8a77a", "#bd8057", "#925c45"] },
+  { key: "hairColor", title: "发色", values: ["栗棕", "墨黑", "红棕", "蜂蜜色"], swatches: ["#523529", "#2f3036", "#8d4e35", "#a97b49"] },
+  { key: "outfit", title: "衣服", values: ["茶绿", "杏红", "湖蓝", "麦黄"], swatches: ["#629481", "#cd806e", "#6396ae", "#b89453"] }
+];
+const icons = {
+  cup: '<path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zm13 1h2a2.5 2.5 0 0 1 0 5h-2M4 22h15M8 6c-2-2 2-2 0-4m5 4c-2-2 2-2 0-4"/>',
+  flower: '<path d="M12 15v7m0-3c-2-2-4-2-6-2m6 2c2-2 4-2 6-2m-6-4c-5 5-9-2-4-4-4-4 2-8 4-4 2-4 8 0 4 4 5 2 1 9-4 4Z"/><circle cx="12" cy="9" r="1"/>',
+  water: '<path d="M12 2c-1 4-7 8-7 13a7 7 0 1 0 14 0c0-5-6-9-7-13Zm-3 14c0 1.7 1.3 3 3 3"/>',
+  heart: '<path d="M12 20 4 12a4.7 4.7 0 0 1 6.7-6.6L12 6.7l1.3-1.3A4.7 4.7 0 0 1 20 12Z"/>',
+  moon: '<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/><path d="M17 3v6m-3-3h6"/>',
+  spark: '<path d="M12 2c.6 6 3.4 8.8 10 10-6.6 1.2-9.4 4-10 10-.6-6-3.4-8.8-10-10 6.6-1.2 9.4-4 10-10Z"/>',
+  blanket: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 4v16m8-16v16M4 8h16M4 16h16"/>',
+  leaf: '<path d="M12 21V11m0 3C4 14 3 10 3 6c6 0 9 3 9 8Zm0 2c0-7 3-10 9-10 0 6-3 10-9 10Z"/>'
+};
+const tools = {
+  give: [
+    { id: "tea", icon: "cup", label: "递热茶", hint: "点小满，把热茶递给她", line: "小满捧住茶杯，暖了暖手。", duration: 2.9 },
+    { id: "flower", icon: "flower", label: "送朵花", hint: "点小满，把花送给她", line: "她把花凑近闻了闻，笑了起来。", duration: 2.7 },
+    { id: "water", icon: "water", label: "一起浇花", hint: "点小满，和她一起浇花", line: "小满端起水杯，土一点点湿了。", duration: 2.8 },
+    { id: "heart", icon: "heart", label: "给她打气", hint: "点小满，给她打气", line: "小满挺直背，冲你笑了笑。", duration: 2.5 }
+  ],
+  receive: [
+    { id: "cup", icon: "cup", label: "喝她的茶", hint: "点小满，接过她的热茶", line: "「我给你留了一杯。慢慢喝。」", duration: 2.9 },
+    { id: "rest", icon: "moon", label: "陪我歇歇", hint: "点小满，请她陪你歇一会儿", line: "「我陪你。先在这儿坐一会儿。」", duration: 3.4 },
+    { id: "cheer", icon: "spark", label: "给我打气", hint: "点小满，让她给你打气", line: "「先做得到的一小步，我陪着你。」", duration: 2.8 },
+    { id: "blanket", icon: "blanket", label: "给我毯子", hint: "点小满，接过她拿来的毯子", line: "「窗边有风，给你披上。」", duration: 3 }
+  ]
+};
+const sliders = ["cheeks", "spacing", "eyeSize", "chin", "nose", "lipWidth"];
+const saveKey = "windowlight-3d-v1";
+const el = (id) => document.getElementById(id);
+const app = el("app");
+const canvas = el("world");
+
+function icon(name) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+}
+
+function normalizeName(value) {
+  if (typeof value !== "string") return "";
+  return Array.from(value.trim()).slice(0, 12).join("");
+}
+
+function savedGame() {
+  let old;
+  try { old = JSON.parse(localStorage.getItem(saveKey)); } catch {}
+  const appearance = Object.fromEntries(groups.map(({ key, values }) => {
+    const number = old?.appearance?.[key];
+    return [key, Number.isInteger(number) && number >= 0 && number < values.length ? number : 0];
+  }));
+  for (const key of sliders) {
+    const value = old?.appearance?.[key];
+    appearance[key] = Number.isInteger(value) && value >= 0 && value <= 100 ? value : 50;
+  }
+  const valid = [...tools.give, ...tools.receive].map(({ id }) => id);
+  const moments = Array.isArray(old?.moments) ? [...new Set(old.moments.filter((id) => valid.includes(id)))] : [];
+  return { appearance, moments, name: normalizeName(old?.name), entered: old?.entered === true };
+}
+
+const save = savedGame();
+let mode = "give";
+let selected = null;
+let gesture = null;
+let toastTimer = 0;
+let activeScreen = "create";
+let engine = null;
+
+function persist() {
+  try { localStorage.setItem(saveKey, JSON.stringify(save)); } catch {}
+}
+
+function named(text) {
+  return text.replaceAll("小满", () => save.name || "小满");
+}
+
+function renderName() {
+  el("scene-label").textContent = named(activeScreen === "play" ? "小满 · 雨后小屋" : "小满 · 捏脸工坊");
+  el("play-title").textContent = named("小满的小屋");
+  el("give-mode").textContent = "照顾她";
+  canvas.setAttribute("aria-label", named("3D 小满。拖动旋转，点击可互动。"));
+}
+
+function updateName(event) {
+  if (event.isComposing) return;
+  const limit = Array.from(event.target.value).slice(0, 12).join("");
+  if (limit !== event.target.value) event.target.value = limit;
+  save.name = normalizeName(limit);
+  renderName();
+  persist();
+}
+
+function renderControls() {
+  const container = el("customizer");
+  const options = groups.map(({ key, title, values, swatches }) => {
+    const node = document.createElement("fieldset");
+    node.className = "options";
+    const row = values.map((name, i) => {
+      const content = swatches ? `<i class="swatch" style="background:${swatches[i]}" aria-hidden="true"></i>` : name;
+      return `<label class="pick${swatches ? " color" : ""}"${swatches ? ` title="${name}"` : ""}><input type="radio" name="${key}" value="${i}" aria-label="${name}"${save.appearance[key] === i ? " checked" : ""}><span>${content}</span></label>`;
+    }).join("");
+    node.innerHTML = `<legend>${title}</legend><div class="options-row">${row}</div>`;
+    return node;
+  });
+  container.replaceChildren(...options);
+  for (const key of sliders) el(key).value = save.appearance[key];
+}
+
+function updateTools() {
+  el("tools").replaceChildren(...tools[mode].map((item) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "tool";
+    button.dataset.id = item.id;
+    button.setAttribute("aria-pressed", "false");
+    button.innerHTML = `<span class="tool-icon">${icon(item.icon)}</span><span>${item.label}</span>`;
+    return button;
+  }));
+  clearTool();
+}
+
+function clearTool() {
+  if (selected) {
+    el("tools").querySelector(`[data-id="${selected.id}"]`)?.setAttribute("aria-pressed", "false");
+  }
+  selected = null;
+  el("stage-instruction").textContent = activeScreen === "play" ? "点她打招呼 · 轻抚头顶" : "拖动查看不同角度";
+  el("stage").classList.remove("has-tool");
+}
+
+function chooseTool(tool) {
+  const alreadySelected = selected === tool;
+  clearTool();
+  if (alreadySelected) return;
+  selected = tool;
+  el("tools").querySelector(`[data-id="${tool.id}"]`).setAttribute("aria-pressed", "true");
+  el("stage-instruction").textContent = named(tool.hint);
+  el("stage").classList.add("has-tool");
+}
+
+function renderPlant() {
+  const gave = tools.give.filter(({ id }) => save.moments.includes(id)).length;
+  const received = tools.receive.filter(({ id }) => save.moments.includes(id)).length;
+  const stages = ["窗边的花盆里有一颗种子。", "种子冒出了两片小叶子。", "第一朵小花开了。", "窗台上开了一盆花。"];
+  const growth = Math.min(gave, received, 3);
+  el("plant-icon").innerHTML = icon(growth > 1 ? "flower" : "leaf");
+  el("plant-note").textContent = stages[growth];
+  engine?.growth(growth);
+}
+
+function showReply(text) {
+  window.clearTimeout(toastTimer);
+  el("reply").textContent = text;
+  el("feedback").hidden = false;
+  toastTimer = window.setTimeout(() => { el("feedback").hidden = true; }, 3600);
+}
+
+function scene(next, focus = false) {
+  activeScreen = next;
+  app.dataset.screen = next;
+  el("create-panel").hidden = next !== "create";
+  el("play-panel").hidden = next !== "play";
+  el("edit").hidden = next !== "play";
+  canvas.tabIndex = next === "play" ? 0 : -1;
+  if (next === "play") canvas.setAttribute("role", "button");
+  else canvas.removeAttribute("role");
+  renderName();
+  el("feedback").hidden = true;
+  clearTool();
+  engine?.screen(next);
+  if (next === "play") {
+    save.entered = true;
+    persist();
+    renderPlant();
+    if (focus) {
+      engine?.play("wave", 2.5);
+      showReply("「进来坐吧，我把窗打开了。」");
+    }
+  }
+  if (focus) {
+    const heading = el(next === "play" ? "play-title" : "create-title");
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    el("stage").scrollIntoView({ block: "nearest" });
+  }
+}
+
+function interact() {
+  if (activeScreen !== "play" || !engine) return;
+  if (selected) {
+    engine.play(selected.id, selected.duration);
+    showReply(named(selected.line));
+    if (!save.moments.includes(selected.id)) {
+      save.moments.push(selected.id);
+      persist();
+      renderPlant();
+    }
+    return;
+  }
+  engine.play("wave", 2.5);
+  showReply(named("小满也朝你挥了挥手。"));
+}
+
+function reportGraphics(message) {
+  el("webgl-status").textContent = message;
+  el("webgl-status").hidden = false;
+}
+
+try {
+  engine = window.CottageWorld(canvas, () => save.appearance, reportGraphics);
+} catch {
+  reportGraphics("这次没能启动 3D 场景。请在支持 WebGL 的浏览器里打开游戏。");
+}
+
+const nameInput = el("companion-name");
+nameInput.value = save.name;
+nameInput.addEventListener("input", updateName);
+nameInput.addEventListener("compositionend", updateName);
+nameInput.addEventListener("blur", () => { nameInput.value = save.name; });
+nameInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.isComposing) nameInput.blur();
+});
+
+el("customizer").addEventListener("change", (event) => {
+  const field = event.target;
+  save.appearance[field.name] = Number(field.value);
+  persist();
+});
+for (const key of sliders) {
+  el(key).addEventListener("input", (event) => {
+    save.appearance[key] = Number(event.target.value);
+    persist();
+  });
+}
+el("shuffle").addEventListener("click", () => {
+  for (const { key, values } of groups) {
+    const old = save.appearance[key];
+    save.appearance[key] = (old + 1 + Math.floor(Math.random()*(values.length - 1))) % values.length;
+  }
+  for (const key of sliders) save.appearance[key] = 25 + Math.floor(Math.random()*51);
+  persist();
+  renderControls();
+  engine?.play("wave", 2.3);
+});
+el("enter").addEventListener("click", () => scene("play", true));
+el("edit").addEventListener("click", () => scene("create", true));
+document.querySelector(".modes").addEventListener("change", (event) => {
+  mode = event.target.value;
+  updateTools();
+});
+el("tools").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-id]");
+  if (button) chooseTool(tools[mode].find(({ id }) => id === button.dataset.id));
+});
+
+function pointOnCanvas(event) {
+  const rect = canvas.getBoundingClientRect();
+  return [(event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2];
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  if (!engine || !event.isPrimary || event.button !== 0) return;
+  const point = pointOnCanvas(event);
+  const pet = activeScreen === "play" && !selected && engine.touchesHead(...point);
+  gesture = { id: event.pointerId, oneX: event.clientX, oneY: event.clientY, x: event.clientX, moved: false, pet };
+  engine.look(...point);
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener("pointermove", (event) => {
+  if (!engine) return;
+  const point = pointOnCanvas(event);
+  engine.look(...point);
+  if (!gesture) {
+    canvas.classList.toggle("can-touch", activeScreen === "play" && engine.touchesCharacter(...point));
+    return;
+  }
+  if (gesture.id !== event.pointerId) return;
+  if (!gesture.moved && Math.hypot(event.clientX-gesture.oneX, event.clientY-gesture.oneY) > 6) {
+    gesture.moved = true;
+    if (gesture.pet) {
+      engine.play("pet", 2.25);
+      showReply(named("小满闭着眼，朝你的手轻轻靠过来。"));
+    }
+  }
+  if (gesture.moved && !gesture.pet) {
+    canvas.classList.add("dragging");
+    engine.rotate((event.clientX - gesture.x) * .012);
+  }
+  gesture.x = event.clientX;
+});
+canvas.addEventListener("pointerup", (event) => {
+  if (!gesture || gesture.id !== event.pointerId) return;
+  if (!gesture.moved && engine.touchesCharacter(...pointOnCanvas(event))) interact();
+  gesture = null;
+  canvas.classList.remove("dragging");
+});
+canvas.addEventListener("pointerleave", () => engine?.look(0, 0));
+canvas.addEventListener("lostpointercapture", () => {
+  gesture = null;
+  canvas.classList.remove("dragging");
+});
+canvas.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    interact();
+  } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    event.preventDefault();
+    engine?.rotate(event.key === "ArrowLeft" ? -.42 : .42);
+  }
+});
+canvas.addEventListener("wheel", (event) => {
+  if (!engine || activeScreen !== "create" || !event.shiftKey) return;
+  event.preventDefault();
+  engine.scale(-Math.sign(event.deltaY)*.075);
+}, { passive: false });
+el("turn-left").addEventListener("click", () => engine?.rotate(-.45));
+el("front").addEventListener("click", () => engine?.center());
+el("turn-right").addEventListener("click", () => engine?.rotate(.45));
+
+let audio;
+const sound = el("sound");
+sound.addEventListener("click", async () => {
+  sound.disabled = true;
+  try {
+    const enabled = sound.getAttribute("aria-pressed") === "true";
+    if (!audio) {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      audio = new Audio();
+      const track = audio.createBuffer(1, audio.sampleRate*4, audio.sampleRate);
+      const data = track.getChannelData(0);
+      for (let i = 0; i < data.length; i += 1) data[i] = Math.random()*2 - 1;
+      const source = audio.createBufferSource();
+      source.buffer = track;
+      source.loop = true;
+      const filter = audio.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 720;
+      const gain = audio.createGain();
+      gain.gain.value = .10;
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(audio.destination);
+      source.start();
+    }
+    if (enabled) await audio.suspend();
+    else await audio.resume();
+    sound.setAttribute("aria-pressed", String(!enabled));
+    el("sound-path").setAttribute("d", enabled ? "M4 9h4l5-4v14l-5-4H4zM16 9l5 6m0-6-5 6" : "M4 9h4l5-4v14l-5-4H4zM16 9c2 2 2 4 0 6m2-9c4 3 4 9 0 12");
+  } catch {
+    sound.title = "当前浏览器无法播放环境音";
+  } finally {
+    sound.disabled = false;
+  }
+});
+
+renderControls();
+updateTools();
+scene(save.entered ? "play" : "create");
+</script>
+</body>
+</html>
