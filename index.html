@@ -217,12 +217,24 @@ button{touch-action:manipulation}
 .layout[data-screen=play] .stage[data-room=outdoors]{background:linear-gradient(#b2dbf7,#f9f4dc 64%,#c7e7b1)!important}
 .layout[data-screen=play] .stage[data-room=outdoors][data-evening=true]{background:linear-gradient(#526594,#a3a8ce 64%,#839d95)!important}
 @media(max-width:400px){.rooms .quiet{font-size:.8rem;padding-inline:1px}}
+.save-dialog{width:min(410px,94vw);max-height:90svh;border:1px solid #e1dbea;border-radius:19px;background:#fffdf9;color:var(--ink);padding:18px}
+.save-dialog::backdrop{background:#36345459}
+.save-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.save-dialog h2{font-size:1.17rem;margin:0}
+.save-dialog p{font-size:.87rem;overflow-wrap:anywhere}
+.save-dialog hr{border:none;border-top:1px solid #e3e2ed;margin:15px 0}
+.save-dialog textarea{resize:vertical;width:100%;font:16px/1.35 monospace;overflow-wrap:anywhere;border:1px solid #c7c8db;border-radius:10px;padding:9px;margin:6px 0;color:#454058}
+.save-dialog button{font-size:.85rem;padding:6px 9px}
+#accept-save{width:100%}
+@media(max-width:440px){.brand span{display:none}.mast-actions .quiet{padding-inline:5px}.mast{gap:4px}.brand{white-space:nowrap;font-size:1.05rem}}
+@media(max-width:350px){.mast-actions .quiet{font-size:.72rem;padding-inline:3px}}
 </style>
 </head>
 <body>
 <header class="mast">
   <div class="brand"><span aria-hidden="true">♡</span> 照顾 ta</div>
   <div class="mast-actions">
+    <button id="save-open" class="quiet" type="button">存档</button>
     <button id="sound" class="quiet" type="button" aria-pressed="false">环境音</button>
     <button id="address-open" class="quiet" type="button">称呼</button>
     <button id="edit" class="quiet" type="button" hidden>外貌 / 体形</button>
@@ -373,6 +385,24 @@ button{touch-action:manipulation}
     </div>
   </section>
 </main>
+<dialog id="save-dialog" class="save-dialog" aria-labelledby="save-title">
+  <div class="save-row"><h2 id="save-title">我的存档</h2><button type="button" class="quiet" id="save-close">关闭</button></div>
+  <p id="slot-info"></p>
+  <div class="save-row">
+    <button class="quiet" id="manual-save" type="button">保存到本机</button>
+    <button class="quiet" id="manual-load" type="button">读取存档</button>
+    <button class="quiet" id="backup-load" type="button" hidden>恢复备份</button>
+  </div>
+  <hr>
+  <label for="transfer-code">存档码</label>
+  <textarea id="transfer-code" rows="3" maxlength="4096" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="在这里粘贴存档码"></textarea>
+  <div class="save-row">
+    <button type="button" class="primary" id="copy-code">复制当前存档码</button>
+    <button type="button" class="quiet" id="load-code">预览存档码</button>
+  </div>
+  <p role="status" id="save-note"></p>
+  <button type="button" id="accept-save" class="primary" hidden>确认读取</button>
+</dialog>
 <dialog id="address-dialog" class="address-dialog" aria-labelledby="address-title">
   <form method="dialog">
     <h2 id="address-title">她怎么称呼你？</h2>
@@ -1742,8 +1772,7 @@ function readLocal(key){
 function labelText(value){
   return typeof value==="string"?Array.from(value.trim()).slice(0,12).join(""):"";
 }
-function readSave(){
-  const current=readLocal(storageKey);
+function readSave(current=readLocal(storageKey)){
   const source=current??readLocal(oldStorageKey);
   const appearance={colors:{}};
   for(const key of ["hairColor","skin","iris","outfit","hat","socks","shoes"]){
@@ -2159,7 +2188,7 @@ function stop(show=true){
   if(show)showNotice("好呀，歇一会儿。",true);
 }
 function update(){
-  if(screen!=="play"||document.hidden)return;
+  if(screen!=="play"||document.hidden||saveDialog.open)return;
   const now=motionTime();
   if(hunt){updateHunt(now);return;}
   refreshCatch(now);
@@ -2660,6 +2689,139 @@ function setupHunt(){
   });
   el("spark-repeat").addEventListener("click",()=>{if(hunt)demonstrate(motionTime());});
 }
+
+const slotKey=storageKey+"-manual";
+const undoKey=storageKey+"-backup";
+const saveDialog=el("save-dialog");
+const codeBox=el("transfer-code");
+let pendingLoad=null;
+
+// Fixed field order keeps the portable code compact and independent of UI order.
+const portableFields=["best","room","lively","matching","roam","bubbleBest","locked","name","address","entered","figure","auto","evening","mood"];
+const lookFields=["face","eyes","hair","fringe","hands","socks","shoes","skin","hairColor","outfit","iris","hat","cheeks","spacing","eyeSize","chin","nose","lipWidth","stature","legs","shoulders","leftLock","rightLock","lockWidth","lockCurve","pin","colors"];
+function checksum(bytes){
+  let hash=2166136261;
+  for(const byte of bytes)hash=Math.imul(hash^byte,16777619);
+  return (hash>>>0).toString(36);
+}
+function encodeSave(data){
+  const colors=Object.fromEntries(Object.entries(data.appearance.colors).sort(([a],[b])=>a<b?-1:a>b?1:0));
+  const look=lookFields.map(k=>k==="colors"?colors:data.appearance[k]);
+  const fields=[...portableFields.map(k=>data[k]),data.garden.step,data.garden.blooms,...look];
+  const bytes=new TextEncoder().encode(JSON.stringify(fields));
+  const payload=btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
+  return "TA1."+payload+"."+checksum(bytes);
+}
+function decodeSave(text){
+  const code=text.replace(/\s/g,"");
+  const match=/^TA1\.([A-Za-z0-9_-]{1,4000})\.([0-9a-z]+)$/.exec(code);
+  if(!match)throw Error();
+  const raw=atob(match[1].replaceAll("-","+").replaceAll("_","/"));
+  const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+  if(checksum(bytes)!==match[2])throw Error();
+  const fields=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+  if(!Array.isArray(fields)||fields.length!==portableFields.length+2+lookFields.length)throw Error();
+  const data={appearance:{}};
+  for(const key of portableFields)data[key]=fields.shift();
+  data.garden={step:fields.shift(),blooms:fields.shift()};
+  for(const key of lookFields)data.appearance[key]=fields.shift();
+  const clean=readSave(data);
+  if(encodeSave(clean)!==code)throw Error();
+  return clean;
+}
+function saveStatus(text,data=null){
+  pendingLoad=data;
+  el("accept-save").hidden=!data;
+  el("save-note").textContent=text;
+}
+function describe(data){
+  const place={living:"客厅",bedroom:"卧室",outdoors:"花园"}[data.room];
+  return (data.name||"小满")+" · "+place+" · 已开花 "+data.garden.blooms+" 盆 · "+(data.lively?"活泼":"文静");
+}
+function snapshot(){
+  return {code:encodeSave(save),time:Date.now()};
+}
+function refreshSlot(){
+  const slot=readLocal(slotKey);
+  el("manual-load").disabled=!slot;
+  el("backup-load").hidden=!readLocal(undoKey);
+  el("slot-info").textContent=slot?"本机存档 · "+new Date(slot.time).toLocaleString("zh-CN"):"本机还没有手动存档";
+}
+function previewCode(code){
+  try{
+    const data=decodeSave(code);
+    saveStatus(describe(data)+"。读取前会自动备份当前进度。",data);
+  }catch{
+    saveStatus("存档码不完整或版本不支持，请重新复制整段。");
+  }
+}
+el("save-open").addEventListener("click",()=>{
+  stop(false);
+  closeAside();
+  codeBox.value="";
+  refreshSlot();
+  saveStatus("进度会自动保存。手动存档可单独保留一个进度。");
+  saveDialog.showModal();
+});
+el("save-close").addEventListener("click",()=>saveDialog.close());
+saveDialog.addEventListener("close",()=>{
+  pendingLoad=null;
+  if(hunt)demonstrate(motionTime());
+});
+el("manual-save").addEventListener("click",()=>{
+  try{
+    localStorage.setItem(slotKey,JSON.stringify(snapshot()));
+    refreshSlot();
+    saveStatus("已保存到本机。"+describe(save));
+  }catch{saveStatus("本机无法写入，请复制存档码保存。");}
+});
+el("manual-load").addEventListener("click",()=>previewCode(readLocal(slotKey)?.code));
+el("backup-load").addEventListener("click",()=>previewCode(readLocal(undoKey)?.code));
+codeBox.addEventListener("input",()=>saveStatus(""));
+el("load-code").addEventListener("click",()=>previewCode(codeBox.value));
+el("copy-code").addEventListener("click",async()=>{
+  const code=encodeSave(save);
+  codeBox.value=code;
+  codeBox.select();
+  saveStatus("已选中存档码，可直接复制。");
+  try{
+    await navigator.clipboard.writeText(code);
+    if(codeBox.value===code&&!pendingLoad)saveStatus("已复制。到另一台设备的「存档」里粘贴即可。");
+  }catch{
+    if(codeBox.value===code&&!pendingLoad)saveStatus("请手动复制上方已选中的整段存档码。");
+  }
+});
+el("accept-save").addEventListener("click",()=>{
+  if(!pendingLoad)return;
+  const data=pendingLoad;
+  try{
+    localStorage.setItem(undoKey,JSON.stringify(snapshot()));
+    localStorage.setItem(storageKey,JSON.stringify(data));
+  }catch{saveStatus("本机存储不可用，当前进度已保留。");return;}
+  if(hunt)finishHunt("记住星星的位置，按顺序点一遍。");
+  Object.assign(save,data);
+  chat=null;
+  chatIsNew=false;
+  chatInitiated=false;
+  lastTopic=lastAside="";
+  lifeStep=autoStep=0;
+  el("chat-dot").hidden=true;
+  el("companion-name").value=save.name;
+  el("auto").checked=save.auto;
+  el("roam").checked=save.roam;
+  el("lock-shape").checked=save.locked;
+  for(const key of bodyKeys)el(key).value=save.appearance[key];
+  choosePace(save.lively);
+  syncLocks();
+  editChoices();
+  showGarden();
+  refreshHome();
+  setFigure(save.figure);
+  setTab("food");
+  scene(save.entered?"play":"create");
+  saveDialog.close();
+  showNotice("已读入存档。");
+});
 
 setupHunt();
 el("food-grid").replaceChildren(...Object.entries(foods).map(([id,item])=>buttonFor(id,item,"food")));
