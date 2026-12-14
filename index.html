@@ -989,7 +989,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
 
   function face(root,a,time){
     const skin=a.colors?.skin??skinColors[a.skin];
-    const tilt=swing*amount(m=>m.kind==="nap"?.14:m.kind==="pet"?.19:m.kind==="dance"?.12*m.energy:m.kind==="talk"?.055*m.energy:0);
+    const tilt=.026+swing*amount(m=>m.kind==="wave"?-.136:m.kind==="nap"?.14:m.kind==="pet"?.19:m.kind==="dance"?.12*m.energy:m.kind==="talk"?.055*m.energy:0);
     const chew=mouthMotion(time);
     const speaking=amount(m=>m.kind==="talk"?.09+.83*(.5-.5*Math.cos(m.phase*4.6)):0);
     const smile=amount(m=>["pet","wave","dance","talk","bubbles"].includes(m.kind)?.90:.09);
@@ -1281,7 +1281,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     }
     if(side===-1){
       if(["pinch","spoon","slurp"].includes(mode))return [-.36,1.64,.68];
-      return mix(idle,[-.22,1.45,.60],.56);
+      return mix([-.334,1.46,.58],[-.203,1.83,.67],lift);
     }
     const collected=mode==="pinch"?[-.14,1.79,.777]:mode==="spoon"||mode==="slurp"?[-.115,1.76,.82]:[.24,1.63,.73];
     const height=mode==="sip"?2.19:mode==="slice"?2.235:2.275;
@@ -1292,47 +1292,69 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     if(m.kind==="read")return [side*.288,1.418,.625];
     if(m.kind==="nap")return [side*.18,1.61,.498];
     if(m.kind==="stroll"&&side===1)return [.69,1.47+.11*m.energy,.56];
-    if(m.kind==="walk")return [side*.64,1.20,.23+side*.19*m.energy];
+    if(m.kind==="walk")return [side*.63,1.228,.31+side*.085*m.energy];
     if(m.kind==="rope")return [side*.72,1.37+.105*m.energy,.27+.086*m.energy];
     if(m.kind==="dance")return [side*(.67+.16*Math.sin(m.phase+side*.8)),1.68+.25*Math.sin(m.phase+side*1.4),.55];
     if(m.kind==="stretch")return [side*.62,2.28+.15*m.energy,.36];
     if(m.kind==="ball"&&side===1)return [.68,1.50+.33*Math.max(0,m.energy),.61];
     if(m.kind==="water"&&side===-1)return [-.80,1.42+.15*m.energy,.53];
     if(m.kind==="bubbles"&&side===1)return [.12,2.24,.795];
-    if(m.kind==="talk")return [side*(.52-.13*Math.max(0,m.energy)),1.46+.28*Math.max(0,side*m.energy),.54];
-    if(m.kind==="pet")return [side*.39,1.40,.64];
-    if(m.kind==="wave"&&side===1)return [.75+.13*m.energy,2.04+.07*m.energy,.56];
+    if(m.kind==="talk")return [side*(.29+.05*m.energy),1.401+.082*side*m.energy,.61];
+    if(m.kind==="pet")return [side*.183,1.422,.61];
+    if(m.kind==="wave"&&side===1){
+      const angle=.43+.34*swing*Math.sin(m.phase*.85);
+      return [.326+.53*Math.cos(angle),1.766+.53*Math.sin(angle),.48];
+    }
     return idle;
   }
 
-  function mitten(root,cuff,hand,skin){
+  function mitten(root,side,cuff,hand,skin){
     const direction=unit(between(hand,cuff));
     const palm=hand.map((v,i)=>v+.015*direction[i]);
     bar(root,cuff,palm,.104,skin,folds);
-    ball(root,palm,[.119,.125,.109],skin);
+    const style=getAppearance().hands??0;
+    ball(root,palm,[.119,style===2?.109:.125,.109],skin);
+    if(style===0)return;
+    // Rotate the palm's width axis with the wrist, including when waving.
+    const [dx,dy,dz]=direction;
+    const turn=dx/Math.max(.0001,1+dz);
+    const across=unit([side*(dx*turn-1),side*dy*turn,side*dx]);
+    const thumb=palm.map((v,i)=>v+across[i]*.085-direction[i]*.016);
+    thumb[2]+=.047;
+    ball(root,thumb,[.048,.050,.047],skin);
+    if(style===2){
+      for(let i=0;i<4;i++){
+        const offset=(i-1.5)*.047;
+        const base=palm.map((v,j)=>v+across[j]*offset+direction[j]*.052);
+        const tip=base.map((v,j)=>v+direction[j]*(i===0||i===3?.054:.072));
+        bar(root,base,tip,.034,skin);
+      }
+    }
   }
 
   function arm(root,side,skin,tint,time){
-    const shoulder=[side*(.345+((getAppearance().shoulders??50)-50)*.00145),1.797,.035];
-    const idle=[side*.66,1.16+.015*Math.sin(time*1.9),.218];
+    const span=.326+((getAppearance().shoulders??50)-50)*.00132;
+    const shoulder=[side*span,1.766,.043];
+    const breath=reduced?0:.009*swing*Math.sin(time*1.45);
+    const idle=[side*(.626+breath),1.212+breath,.257];
     const hand=[...idle];
     for(const m of poses){
       const target=m.food?mealHand(side,m,idle):activityHand(side,m,idle);
       for(let axis=0;axis<3;axis++)hand[axis]+=(target[axis]-idle[axis])*m.weight;
     }
-    hand[0]=side*Math.max(.082,side*hand[0]);
-    hand[2]=Math.max(hand[2],.62-Math.abs(hand[0]));
-    const raised=clamp((hand[1]-1.45)/.89,0,1);
-    const elbow=[side*Math.max(.475,.483+.15*raised,.92*Math.abs(hand[0])),1.51+.40*raised,.161+.22*raised];
-    elbow[2]=Math.max(elbow[2],.62-Math.abs(elbow[0]));
-    const cuff=mix(elbow,hand,.43);
-    mitten(root,cuff,hand,skin);
-    const inset=[side*.231,1.778,.041];
-    bar(root,inset,shoulder,.152,tint);
-    ball(root,shoulder,[.168,.154,.163],tint);
-    ball(root,cuff,[.125,.125,.125],tint);
-    bar(root,shoulder,cuff,.184,tint,sleeve);
-    bar(root,shoulder,cuff,.184,"#fff4dd",sleeveHem);
+    // Swing the entire sleeve forward around its sewn-in shoulder.
+    hand[0]=side*Math.max(.085,side*hand[0]);
+    const dx=hand[0]-shoulder[0], dy=hand[1]-shoulder[1];
+    const arc=Math.sqrt(Math.max(0,.636**2-dx*dx-dy*dy));
+    hand[2]=Math.max(hand[2],shoulder[2]+arc,.69-Math.abs(hand[0]));
+    const direction=unit(between(hand,shoulder));
+    const cuff=hand.map((v,i)=>v-.103*direction[i]);
+    const inset=[side*.218,1.767,.044];
+    bar(root,inset,shoulder,.155,tint);
+    ball(root,shoulder,[.172,.158,.171],tint);
+    bar(root,shoulder,cuff,.18,tint,sleeve);
+    bar(root,shoulder,cuff,.18,"#fff4dd",sleeveHem);
+    mitten(root,side,cuff,hand,skin);
     return hand;
   }
 
@@ -1523,9 +1545,9 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
 
   function character(time,delta){
     const a=getAppearance(), skin=a.colors?.skin??skinColors[a.skin], [fabric,trim]=a.colors?.outfit?[a.colors.outfit,"#fff6ed"]:outfits[a.outfit];
-    const sway=reduced?0:swing*.025*Math.sin(time*1.65);
+    const sway=reduced?0:swing*.010*Math.sin(time*1.25);
     const bounce=reduced?0:(.5+.5*swing)*amount(m=>m.kind==="rope"?Math.max(0,-m.energy)**1.5*.224:m.kind==="dance"?Math.abs(m.energy)*.075:0);
-    const lean=reduced?0:swing*amount(m=>m.kind==="dance"?m.energy*.14:m.kind==="pet"?.07:m.kind==="water"?-.16:0);
+    const lean=reduced?0:swing*amount(m=>m.kind==="dance"?m.energy*.074:m.kind==="pet"?.03:m.kind==="water"?-.16:0);
     const legOffset=((a.legs??50)-50)*.0028;
     const height=.93+((a.stature??50)-50)*.00155;
     const walk=amount(m=>m.kind==="walk"?Math.sin(Math.PI*m.progress):0);
@@ -1533,21 +1555,21 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     const stride=amount(m=>m.kind==="walk"?Math.sin(3*tau*m.progress):m.kind==="stroll"?.65*Math.sin(7*tau*m.progress):0);
     const rest=amount(m=>["nap","read"].includes(m.kind)?1:0);
     const seated=easing((rest-.22)/.78);
-    const feet=transform([lean+stroll+walk*(bedroom?.79:-.79)+rest*.92,.305+bounce+.067*swing*Math.abs(stride)-seated*(.15+legOffset*height),.051-.64*rest],[1,height,1],0,reduced?0:amount(m=>m.kind==="dance"?.22*swing*m.energy:m.kind==="water"?-.20:0),sway+lean*.45);
-    const root=multiply(feet,transform([0,legOffset,0], [1,1,1],rest*.044));
+    const feet=transform([lean+stroll+walk*(bedroom?.79:-.79)+rest*.92,.305+bounce+.033*swing*Math.abs(stride)-seated*(.15+legOffset*height),.051-.64*rest],[1,height,1],0,reduced?0:amount(m=>m.kind==="dance"?.22*swing*m.energy:m.kind==="water"?-.20:0),0);
+    const root=multiply(feet,transform([0,legOffset,0], [1,1,1],.018+rest*.057,0,sway+lean*.25));
     footWorld=[feet[12],feet[13],feet[14]];
     const legs=multiply(feet,transform([0,0,0],[1+.43*(size-.27),1,1+.31*(size-.27)]));
     const figure=multiply(root,transform([0,0,0],[1+.43*(size-.27),1,1+.31*(size-.27)]));
     for(const side of [-1,1]){
-      const foot=side*(.214+.018*size);
+      const foot=side*(.198+.015*size);
       const hip=.54+legOffset;
-      const pivot=transform([0,hip+Math.max(0,side*stride)*.127,side*stride*.155],[1,1,1],-seated*1.03);
+      const pivot=transform([0,hip+Math.max(0,side*stride)*.081,side*stride*.091+side*.022],[1,1,1],-seated*1.03);
       const limb=multiply(legs,multiply(pivot,transform([0,-hip,0])));
       const sock=a.colors?.socks??["#fff5df","#bad4b4","#ccc1ee",skin][a.socks??0];
       const shoe=a.colors?.shoes??["#916d5b","#788db2","#c7a17c","#927498"][a.shoes??0];
       ball(limb,[foot,.477+legOffset*.5,.021],[.145,.353+legOffset*.5,.132],sock);
-      shape(limb,toyBoot,[foot,.150,.070],[.186,.152,.238],shoe,0,side*.10);
-      ball(limb,[foot,.122,.201],[.182,.115,.143],shoe,0,side*.11);
+      shape(limb,toyBoot,[foot,.150,.070],[.186,.152,.238],shoe,0,side*.19);
+      ball(limb,[foot+side*.021,.122,.201],[.182,.115,.143],shoe,0,side*.19);
     }
     shape(figure,hem,[0,0,0],[1,1,.74],trim);
     shape(figure,coat,[0,0,0],[1,1,.74],fabric);
@@ -1690,6 +1712,7 @@ const groups = [
   { key:"face", label:"脸型", values:["圆脸","鹅蛋脸","软方脸"] },
   { key:"eyes", label:"眼型", values:["圆点","笑眼","椭圆"] },
   { key:"hair", label:"发型", values:["软短发","双辫","丸子头","双丸子","披肩发","双马尾"] },
+  { key:"hands", label:"手型", values:["圆手","带拇指","分指手"] },
   { key:"fringe", label:"刘海", values:["空气刘海","齐刘海","偏分"] },
   { key:"socks", label:"袜子", values:["奶油白","鼠尾草","薰衣草","随肤色"], colors:["#fff5df","#bad4b4","#ccc1ee","#ffd4ce"] },
   { key:"shoes", label:"鞋子", values:["可可","蓝莓","奶茶","葡萄"], colors:["#916d5b","#788db2","#c7a17c","#927498"] },
