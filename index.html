@@ -1305,12 +1305,11 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     return idle;
   }
 
-  function mitten(root,side,cuff,hand,skin){
+  function mitten(root,cuff,hand,skin){
     const direction=unit(between(hand,cuff));
     const palm=hand.map((v,i)=>v+.015*direction[i]);
     bar(root,cuff,palm,.104,skin,folds);
     ball(root,palm,[.119,.125,.109],skin);
-    ball(root,[palm[0]-side*.074,palm[1]+.034,palm[2]+.056],[.056,.064,.053],skin);
   }
 
   function arm(root,side,skin,tint,time){
@@ -1327,7 +1326,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     const elbow=[side*Math.max(.475,.483+.15*raised,.92*Math.abs(hand[0])),1.51+.40*raised,.161+.22*raised];
     elbow[2]=Math.max(elbow[2],.62-Math.abs(elbow[0]));
     const cuff=mix(elbow,hand,.43);
-    mitten(root,side,cuff,hand,skin);
+    mitten(root,cuff,hand,skin);
     const inset=[side*.231,1.778,.041];
     bar(root,inset,shoulder,.152,tint);
     ball(root,shoulder,[.168,.154,.163],tint);
