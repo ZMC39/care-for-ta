@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f4eee9">
-<meta name="description" content="在小屋里给娃娃挑零食、一起活动。">
+<meta name="theme-color" content="#f5f5fb">
+<meta name="description" content="给娃娃挑零食、接球、种花，坐下来聊聊今天。">
 <title>照顾 ta</title>
 <style>
 :root {
   color-scheme: light;
-  --ink:#402d36;
-  --muted:#6e5c66;
-  --paper:#f4eee9;
-  --cream:#fffbf4;
-  --line:#eadad7;
-  --accent:#865268;
+  --ink:#333d55;
+  --muted:#525f75;
+  --paper:#f5f5fb;
+  --cream:#fffffc;
+  --line:#dee3ec;
+  --accent:#656393;
   font:16px/1.45 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
 }
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none !important}
-body{margin:0;min-height:100svh;color:var(--ink);background:radial-gradient(at 95% 0%,#f4e3e8,transparent 60%),var(--paper)}
+body{margin:0;min-height:100svh;color:var(--ink);background:radial-gradient(at 95% 0%,#f2e7f1,transparent 60%),var(--paper)}
 button,input{font:inherit}
 button{cursor:pointer;color:inherit}
 button:disabled{cursor:default}
@@ -34,8 +34,8 @@ button:disabled{cursor:default}
 .primary:hover{background:#75445a}
 .layout{max-width:1440px;padding:0 38px 22px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,384px);gap:13px;align-items:stretch}
 .stage,.panel{border-radius:24px;min-width:0;box-shadow:0 10px 28px #69465312}
-.stage{position:relative;isolation:isolate;overflow:hidden;min-height:635px;border:1px solid #d1becb;background:radial-gradient(ellipse at 46% 28%,#fff4ed 0,#eddce7 45%,#d1c1da 100%)}
-.layout[data-screen=play] .stage{background:radial-gradient(ellipse at 42% 34%,#fff1dc,#ecdbe5 47%,#cab8d0 100%)}
+.stage{position:relative;isolation:isolate;overflow:hidden;min-height:635px;border:1px solid #c8d4ea;background:radial-gradient(ellipse at 38% 18%,#e6f5ff 0,#c8ddf9 52%,#b5bce9 100%)}
+.layout[data-screen=play] .stage{background:radial-gradient(ellipse at 40% 22%,#e9f5ff,#c8dbf8 53%,#b4bce8 100%)}
 #world{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #world.dragging{cursor:grabbing}
 #world.aiming{cursor:pointer}
@@ -75,8 +75,8 @@ h1{font:750 clamp(1.65rem,2.4vw,2.08rem)/1.3 "Songti SC","Noto Serif CJK SC",ser
 .fine-tune{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px;padding:10px;border-radius:12px;margin-top:14px;background:#f3e9e7;font-size:.82rem;font-weight:650}
 .fine-tune label{display:grid}
 .fine-tune input{margin:0;width:100%;min-height:24px;accent-color:var(--accent)}
-.switcher{margin:17px 0 12px;padding:4px;border-radius:12px;background:#f1e5e8;display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.switcher button{border:0;background:none;min-height:40px;border-radius:9px;font-weight:720}
+.switcher{margin:17px 0 12px;padding:4px;border-radius:12px;background:#eef0f8;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.switcher button{border:0;background:none;min-height:40px;border-radius:9px;font-weight:720;position:relative;padding:0 2px}
 .switcher button[aria-pressed=true]{background:#fffaf4;box-shadow:0 1px 6px #5c39401c;color:#733d57}
 .food-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .food,.activity{display:flex;align-items:center;justify-content:center;gap:3px;border:1px solid var(--line);border-radius:12px;background:#fff9f0;user-select:none}
@@ -84,7 +84,7 @@ h1{font:750 clamp(1.65rem,2.4vw,2.08rem)/1.3 "Songti SC","Noto Serif CJK SC",ser
 .food:hover,.activity:hover{background:#f7e8e5;border-color:#ce9bad}
 .food .emoji{font-size:1.64rem;line-height:1.2}
 .food[data-playing=true],.activity[data-playing=true]{border-color:#bd89a0;background:#f4e3ea}
-.activity-grid{display:grid;gap:8px}
+.activity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .activity{justify-content:flex-start;gap:10px;min-height:52px;padding:0 12px;font-weight:700;text-align:left}
 .activity .emoji{font-size:1.3rem;color:#865268;background:#f2e3e8;border-radius:8px;display:grid;place-items:center;width:32px;height:32px}
 .auto{display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding:9px 10px;color:#593e50;border:1px solid var(--line);border-radius:10px;font-size:.88rem}
@@ -119,6 +119,32 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
 .address-dialog .creator-actions{margin:10px 0 0}
 .address-dialog::backdrop{background:#412b4040}
 @media(max-width:740px){.address-dialog{margin:58px 10px auto auto}.mast-actions .quiet{padding-inline:8px;font-size:.82rem}}
+
+.notice-dot{position:absolute;top:5px;right:7px;width:7px;height:7px;border-radius:50%;background:#b85173}
+.garden-card{display:flex;align-items:center;gap:12px;background:#eff6ee;border-radius:14px;padding:13px 11px;color:#414c49}
+.garden-card h2{font-size:1.11rem;margin:0 0 2px}
+.garden-card p,.small-note{font-size:.84rem;margin:0;color:#515e64}
+.garden-icon{font-size:2rem;line-height:1.3}
+.garden-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;list-style:none;padding:0;margin:12px 0}
+.garden-steps li{padding:5px 2px;text-align:center;border-top:5px solid #e1e8ef;font-size:.74rem;color:var(--muted)}
+.garden-steps li[data-grown=true]{border-color:#a1c49c;color:#414f45}
+.garden-steps [aria-current=step]{font-weight:760}
+.care-button{width:100%}
+.small-note{margin-top:8px}
+.chat-log{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding:11px;background:#f2f4fa;border-radius:14px;max-height:288px;overflow:auto;overflow-wrap:anywhere}
+.chat-log p{margin:0;padding:7px 9px;border-radius:10px;background:#fffdfb;max-width:93%;width:fit-content}
+.chat-log p[data-speaker=you]{align-self:flex-end;background:#e3e8f8}
+.chat-log p span{display:block;font-weight:750;font-size:.72rem;color:var(--muted)}
+.chat-replies{display:grid;gap:7px;margin:0 0 10px}
+.chat-replies .quiet{text-align:left;width:100%}
+.catch-panel{margin-top:10px;padding:11px 10px;border:1px solid var(--line);background:#f3f5fa;border-radius:12px}
+.catch-track{height:13px;position:relative;border-radius:8px;background:#e1e7f2;margin-bottom:6px;overflow:hidden}
+.catch-track i{position:absolute;inset:0 29%;border-radius:7px;background:#b8d4ae}
+.catch-track b{position:absolute;top:1px;bottom:1px;width:9px;border-radius:6px;background:#865268;transform:translateX(-50%)}
+.catch-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.81rem}
+.catch-line button{white-space:nowrap}
+@media(max-width:360px){.switcher button{font-size:.87rem}.activity{padding:0 6px;gap:5px}}
+.chat-log p .chat-copy{font-weight:inherit;font-size:inherit;color:inherit}
 </style>
 </head>
 <body>
@@ -171,16 +197,37 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
     </div>
     <div class="switcher" aria-label="选择互动">
       <button id="food-tab" type="button" aria-controls="food-panel" aria-pressed="true">吃点东西</button>
-      <button id="play-tab" type="button" aria-controls="play-panel" aria-pressed="false">一起活动</button>
+      <button id="play-tab" type="button" aria-controls="play-panel" aria-pressed="false">一起玩</button>
+      <button id="garden-tab" type="button" aria-controls="garden-panel" aria-pressed="false">种花</button>
+      <button id="chat-tab" type="button" aria-controls="chat-panel" aria-pressed="false">聊天<span id="chat-dot" class="notice-dot" hidden aria-label="她想找你说话"></span></button>
     </div>
     <section id="food-panel" aria-labelledby="food-tab">
       <div class="food-grid" id="food-grid" aria-label="食物"></div>
     </section>
     <section id="play-panel" aria-labelledby="play-tab" hidden>
       <div id="activity-grid" class="activity-grid"></div>
+      <div id="catch-panel" class="catch-panel" hidden>
+        <div class="catch-track" aria-hidden="true"><i></i><b id="catch-marker"></b></div>
+        <div class="catch-line"><span id="catch-status">球升到高处时按「接球」。</span><button id="catch" class="quiet" type="button">接一下</button></div>
+      </div>
       <label class="auto"><span>让她偶尔自己活动</span><input id="auto" type="checkbox"></label>
     </section>
-    <div class="body-card">
+    <section id="garden-panel" aria-labelledby="garden-tab" hidden>
+      <div class="garden-card">
+        <span id="garden-icon" class="garden-icon" aria-hidden="true">🪴</span>
+        <div><h2 id="garden-name">刚种下</h2><p id="garden-note" role="status"></p></div>
+      </div>
+      <ol id="garden-steps" class="garden-steps" aria-label="生长阶段"></ol>
+      <button id="water" class="quiet care-button" type="button">浇点水</button>
+      <button id="plant" class="quiet care-button" type="button" hidden>种下一盆</button>
+      <p id="bloom-count" class="small-note" hidden></p>
+    </section>
+    <section id="chat-panel" aria-labelledby="chat-tab" hidden>
+      <div id="chat-log" class="chat-log" role="log" aria-label="小屋聊天" aria-live="polite"></div>
+      <div id="chat-replies" class="chat-replies" aria-label="选择怎么回答"></div>
+      <button id="chat-new" class="quiet" type="button">换个话题</button>
+    </section>
+    <div id="body-card" class="body-card">
       <label for="figure"><span>体型</span><span id="body-text" aria-hidden="true"></span></label>
       <meter id="figure" min="0" max="1" value=".27">体型</meter>
       <div class="meter-labels"><span>纤细</span><span>圆润</span></div>
@@ -236,6 +283,102 @@ function chewCycle(progress, portions) {
   return { which, phase, eaten:Math.min(portions,which+(phase>=.51?1:0)) };
 }
 
+const playthings = {
+  ball: { name:"接球", icon:"●", duration:14, reply:"再来一局的话，我还想用这颗球。" },
+  bubbles: { name:"吹泡泡", icon:"◌", duration:9, reply:"那颗飞到最高啦。你看见了吗？" }
+};
+
+const plantStages = [
+  { name:"刚种下", text:"种子还在土里。一起浇点水吧。" },
+  { name:"冒芽", text:"探出了一点绿。弯下腰才能看得清。" },
+  { name:"长叶", text:"叶子撑开了，像两把小伞。" },
+  { name:"结花苞", text:"花苞鼓起来了。猜猜它是什么颜色？" },
+  { name:"开花", text:"花开了，可以留着看，也可以种下一盆。" }
+];
+
+const waterMove = { name:"给花浇水", icon:"♧", duration:4.2, reply:"好啦，给土喝一点水。" };
+
+function ballBeat(elapsed){
+  const beat=Math.max(0,elapsed)/980;
+  const cycle=Math.floor(beat), phase=beat-cycle;
+  return {cycle,phase,ready:phase>=.29&&phase<=.71};
+}
+
+
+"use strict";
+
+const smallTalk = {
+  today: {
+    name:"聊聊今天", prompt:"你今天过得怎么样？",
+    replies:[
+      ["还挺顺的。","顺顺当当的一天也挺难得。有什么事想留到明天吗？",[
+        ["想再散个步。","好呀。回来的时候给我讲讲路上看见了什么。"],
+        ["今天就到这里啦。","那就到这里。我们把窗帘拉上一点。"]
+      ],"good"],
+      ["有点累。","来，先坐一会儿。要我说点小事，还是陪你安静坐着？",[
+        ["说点小事吧。","我今天发现，同一颗球落在毯子上和木地板上，声音完全不一样。"],
+        ["陪我坐会儿。","好。我在这儿。"]
+      ],"tired"],
+      ["普普通通。","我刚刚坐着看窗户。太阳挪了一大格，其实我一点也没注意到。",[
+        ["明天再一起看看。","说定了。我选靠窗的位置。"],
+        ["我也喜欢发呆。","嘿嘿。原来你也会坐着什么都不干。"]
+      ],""]
+    ]
+  },
+  little: {
+    name:"说件小事", prompt:"如果下雨了，你想在窗边做什么？",
+    replies:[
+      ["拿杯热饮听雨。","我想要可以双手捧住的小杯子。你要喝什么？",[
+        ["热牛奶。","那我们吹一吹再喝。上次我就喝太急了。"],
+        ["来一壶茶。","我要坐你对面。茶香飘过去，我就闻得到。"]
+      ]],
+      ["把毯子裹起来。","那我给你找个夹子，免得毯子老从肩膀上滑下去。",[
+        ["分你半边。","好耶。那我只占一个角。"],
+        ["你去挑个抱枕。","我选圆圆的那个。抱住就不想放了。"]
+      ]]
+    ]
+  },
+  plant: {
+    name:"看看花盆", prompt:"我老想凑过去看看花盆。你说它听得到我们讲话吗？",
+    replies:[
+      ["可以和它打招呼。","早上好，小花盆。你觉得我们该叫它什么？",[
+        ["叫小团。","好，小团。你慢慢长，位置一直给你留着。"],
+        ["等长大再取吧。","也行。等它开花，名字没准儿自己就冒出来了。"]
+      ]],
+      ["让它晒晒太阳吧。","我去把它往窗边挪一点。你看，这儿的光刚好。",[
+        ["就放这儿吧。","好。我们明天再来看它。"],
+        ["我也想晒太阳。","来，窗边还有个位置。"]
+      ]]
+    ]
+  },
+  snack: {
+    name:"聊聊零食", prompt:"我想留一份零食在桌上。你会挑什么？",
+    replies:[
+      ["留一块披萨。","那得找个大一点的盘子。边边脆的那块给谁？",[
+        ["给你呀。","谢谢！我把芝士多的那半块推给你。"],
+        ["一人一半。","好。我去拿两个小碟子。"]
+      ]],
+      ["来一盒薯条。","我刚数到有一根特别长的。要不要猜猜谁先找到？",[
+        ["肯定是你。","被发现了，我刚才就看见它啦。"],
+        ["我先找！","行，那我把眼睛捂上。"]
+      ]]
+    ]
+  },
+  rest: {
+    name:"歇一歇", prompt:"刚刚坐够了吗？要给你腾一点位置吗？",
+    replies:[
+      ["还想再坐一会儿。","那就再坐会儿。外面一阵风把叶子吹歪了。",[
+        ["你也来坐。","好，我坐这儿。"],
+        ["你看得真仔细。","哈哈，花盆离我太近，想看不见也难。"]
+      ]],
+      ["现在有精神啦。","那我想给你看我刚学会的接球。",[
+        ["一会儿就玩。","嗯，我去把球找出来。"],
+        ["先讲讲怎么接。","球飘到最高的时候伸手。我练了好几回才抓到时机。"]
+      ]]
+    ]
+  }
+};
+
 
 "use strict";
 
@@ -276,20 +419,20 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       vec3 light = normalize(vec3(-4.0, 6.0, 6.0));
       float daylight = max(dot(n, light), 0.0);
       float sky = n.y * 0.5 + 0.5;
-      vec3 warm = vec3(1.12, 1.04, 0.89);
-      vec3 cool = vec3(0.76, 0.71, 0.80);
-      vec3 shade = mix(cool, vec3(0.99, 0.96, 0.98), sky) * 0.78 + warm * daylight * 0.33;
+      vec3 warm = vec3(1.09, 1.04, 0.97);
+      vec3 cool = vec3(0.79, 0.78, 0.91);
+      vec3 shade = mix(cool, vec3(0.99, 0.96, 0.98), sky) * 0.84 + warm * daylight * 0.24;
       vec3 view = normalize(uEye - vPosition);
-      float rim = pow(1.0 - max(dot(n, view), 0.0), 4.0) * 0.13;
+      float rim = pow(1.0 - max(dot(n, view), 0.0), 4.0) * 0.09;
       vec3 pigment = uColor.rgb;
       if (uFinish == 1.0) {
-        vec2 cheek = (vec2(abs(vLocal.x),vLocal.y)-vec2(.69,-.24))*vec2(2.8,4.5);
+        vec2 cheek = (vec2(abs(vLocal.x),vLocal.y)-vec2(.62,-.25))*vec2(3.05,4.4);
         float flush = exp(-dot(cheek,cheek)*1.46)*smoothstep(.24,.77,vLocal.z);
-        pigment = mix(pigment,pigment*vec3(1.025,.71,.76),flush*.75);
+        pigment = mix(pigment,pigment*vec3(1.045,.67,.76),flush*.61);
       }
       float shine = pow(max(dot(n,normalize(light+view)),0.0),uFinish==2.0 ? 34.0 : 20.0);
       vec3 pixel = pigment * shade + vec3(1.0,0.86,0.91)*rim*.64;
-      pixel += vec3(1.0,.88,.78)*shine*(uFinish==2.0 ? .22 : uFinish==1.0 ? .055 : 0.0);
+      pixel += vec3(1.0,.88,.78)*shine*(uFinish==2.0 ? .13 : uFinish==1.0 ? .017 : 0.0);
       pixel = mix(pixel, uColor.rgb, uGlow);
       gl_FragColor = vec4(pixel, uColor.a);
     }`;
@@ -374,10 +517,21 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   }));
   const jaw = lathe([[0,-1],[.34,-.96],[.63,-.84],[.86,-.61],[.96,-.29],[1,.06],[.96,.39],[.84,.66],[.61,.87],[.3,.97],[0,1]]);
   const rock = lathe([[0,-1],[.84,-1],[1,-.64],[1,.62],[.84,1],[0,1]], 48);
-  const bodiceProfile = [[0,.47],[.49,.47],[.545,.50],[.55,.55],[.47,.74],[.39,.98],[.326,1.22],
-    [.33,1.40],[.37,1.58],[.383,1.73],[.36,1.85],[.28,1.94],[.16,2.015],[0,2.015]];
-  const dress = lathe(bodiceProfile, 36, 0, 9);
-  const blouse = lathe(bodiceProfile, 36, 9);
+  const coatProfile = [[0,.54],[.676,.54],[.719,.56],[.737,.60],[.735,.65],[.648,.89],
+    [.566,1.17],[.489,1.45],[.455,1.69],[.421,1.85],[.323,1.96],[.196,2.01],[0,2.025]];
+  const hem = lathe(coatProfile, 36, 0, 4);
+  const coat = lathe(coatProfile, 36, 4);
+  const hatProfile = [[.91,0],[.987,.025],[1,.062],[.998,.121],[.973,.252],[.929,.386],
+    [.845,.542],[.715,.678],[.568,.767],[.411,.824],[.236,.854],[0,.865]];
+  const hatEdge = lathe(hatProfile,48,0,3);
+  const hatBand = lathe(hatProfile,48,3,6);
+  const hatTop = lathe(hatProfile,48,6);
+  const sleeveProfile = [[.53,-1],[.79,-.88],[.98,-.60],[1,-.27],[.95,.14],[.89,.57],[.82,.86],
+    [.80,.96],[.73,1],[.58,.98]];
+  const sleeve = lathe(sleeveProfile,28,0,6);
+  const sleeveHem = lathe(sleeveProfile,28,6);
+  const toyBoot = lathe([[0,-1],[.76,-1],[.96,-.93],[1,-.76],[.98,-.38],[.82,-.05],
+    [.76,.14],[.82,.66],[.79,.79],[.70,.89],[.53,.89],[0,.82]],32);
   const pot = lathe([[0,-1],[.65,-1],[.73,-.9],[.93,.68],[1,.74],[1,.98],[.82,1],[0,1]]);
   const box = cube();
 
@@ -491,17 +645,18 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
   const easing = (value) => { const p=clamp(value,0,1); return p*p*(3-2*p); };
-  const skinColors = ["#f6c9b9","#e8ad92","#bf825f","#93634f"];
-  const hairColors = [["#593844","#77505b","#9b6a77"],["#392f43","#51445a","#786683"],
-    ["#88505b","#a76470","#c2858a"],["#a47555","#bd9070","#d5ae8b"]];
-  const eyeColors = [["#664353","#986275","#dba3ac"],["#4d5d82","#6f90bd","#bfd6e7"],
-    ["#476c67","#66978b","#abd3b1"],["#65527e","#9275ac","#cfb8e2"]];
-  const outfits = [["#a66989","#e8b9cc"],["#758d88","#b7d2c2"],["#9e83b5","#d4bcdf"],["#b87d69","#efc4a6"]];
+  const skinColors = ["#ffd4ce","#efbaa5","#d99574","#ad725e"];
+  const hairColors = [["#b96d7e","#c97b8d"],["#746288","#857096"],
+    ["#cd7898","#db8ca6"],["#ba856e","#ca977e"]];
+  const eyeColors = ["#a85175","#555f93","#506f65","#745581"];
+  const outfits = [["#cb8c9e","#fae4da"],["#a7bd94","#fcf2df"],["#aba5cc","#fcf0ed"],["#d4a686","#fff2da"]];
+  const hats = [["#eba278","#f5bd82","#fff1cc"],["#a9b89a","#c7d4a6","#fdf0ce"],["#b49dd3","#d4bbe6","#fcf1df"]];
   let scene = "create";
   let yaw=.10, yawGoal=.10, size=.27, sizeGoal=.27, previous=0, frameRequest=0;
   let action=null;
   let poses=[];
   let heldFood=null;
+  let soil=0, soilGoal=0, flowers=0;
   let pointer=[0,0], eyesAim=[0,0], camera=[0,0,1];
   let blinkAt=2.6, blinkFrom=-1;
   let headWorld=[0,3,.4], footWorld=[0,.28,.1];
@@ -513,10 +668,10 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     for(let row=0;row<=down;row++){
       for(let side=0;side<=across;side++){
         const az=side*tau/across;
-        const stop=1.26+(.5-.5*Math.cos(az))*1.12;
+        const stop=1.21+(.5-.5*Math.cos(az))*1.31;
         const polar=stop*row/down;
         const x=Math.sin(polar)*Math.sin(az), y=Math.cos(polar), z=Math.sin(polar)*Math.cos(az);
-        const ripple=1+.013*Math.sin(az*8)*Math.sin(polar);
+        const ripple=1+.014*Math.cos(az*7)*Math.sin(polar)**2;
         vertices.push(x*ripple,y,z*ripple,x,y,z);
         if(row<down&&side<across){
           const a=row*(across+1)+side, b=a+across+1;
@@ -527,43 +682,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     return mesh(vertices,faces);
   }
 
-  function strand(start, mid, tip, wide, depth) {
-    const vertices=[], faces=[], rings=15, sides=10;
-    for (let row=0;row<=rings;row++) {
-      const t=row/rings, q=1-t;
-      const c=start.map((v,i)=>v*q*q+mid[i]*2*q*t+tip[i]*t*t);
-      const tangent=unit(start.map((v,i)=>2*(mid[i]-v)*q+2*(tip[i]-mid[i])*t));
-      const up=unit(cross(tangent,[0,0,1]));
-      const normal=cross(up,tangent);
-      const profile=.06+.94*Math.sin(Math.PI*(t*.98+.11))**2;
-      for(let j=0;j<=sides;j++){
-        const angle=j*tau/sides, x=Math.cos(angle), z=Math.sin(angle);
-        const point=c.map((v,i)=>v+profile*(up[i]*x*wide+normal[i]*z*depth));
-        const n=unit(up.map((v,i)=>v*x+normal[i]*z));
-        vertices.push(...point,...n);
-        if(row<rings&&j<sides){
-          const a=row*(sides+1)+j, b=a+sides+1;
-          faces.push(a,b,a+1,a+1,b,b+1);
-        }
-      }
-    }
-    return mesh(vertices,faces);
-  }
-
   const cap=hairScalp();
-  const fringe=[
-    strand([-.22,.81,.30],[-.48,.70,.57],[-.55,.18,.43],.155,.095),
-    strand([-.16,.79,.37],[-.24,.54,.66],[-.43,.26,.52],.136,.076),
-    strand([-.11,.81,.37],[.14,.57,.68],[.30,.33,.56],.150,.086),
-    strand([.04,.82,.31],[.39,.65,.58],[.56,.23,.42],.143,.088),
-    strand([-.12,.805,.438],[-.20,.66,.718],[-.32,.442,.66],.019,.009)
-  ];
-  const sidePair=[-1,1].map(side=>strand(
-    [side*.67,.49,.27],[side*.76,-.14,.33],[side*.58,-.62,.32],.114,.10
-  ));
-  const longer=[-1,1].map(side=>strand(
-    [side*.64,.36,-.17],[side*.92,-.34,-.15],[side*.61,-.78,.12],.176,.146
-  ));
   const folds=lathe([[0,-1],[.85,-1],[.99,-.72],[.99,.73],[.88,.95],[0,1]],28);
 
   function bow(root, at, tint, trim, s=1) {
@@ -584,140 +703,111 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     ball(p,[0,0,.021],[.034,.033,.023],"#f7d591",0,0,0,.16);
   }
 
-  function hair(head, a, width, time) {
-    const [base,middle,shine]=hairColors[a.hairColor];
-    const swing=reduced?0:Math.sin(time*1.67)*.021;
-    shape(head,cap,[0,.10,-.105],[.787*width,.798,.657],base,0,0,0,0,0,2);
-    const lockRoot=multiply(head,transform([0,0,0],[width,1,1]));
-    for(let i=0;i<4;i++)shape(lockRoot,fringe[i],[0,0,0],[1,1,1],i===1?middle:base,0,0,0,0,0,2);
-    shape(lockRoot,fringe[4],[0,0,.001],[1,1,1],middle,0,0,0,.04,0,2);
-    for(let i=0;i<2;i++){
-      const side=i*2-1;
-      shape(lockRoot,sidePair[i],[0,0,0],[1,a.hair===2?.75:1,1],middle,0,0,swing);
-      if(a.hair===0)shape(lockRoot,longer[i],[0,-.025,0],[1,.92,1],base,0,0,swing*.9,0,0,2);
-      if(a.hair===1){
-        shape(lockRoot,longer[i],[side*.075,-.14,-.07],[1.07,1.29,1],base,.10,0,swing,0,0,2);
-        bow(lockRoot,[side*.79,.23,.12],"#d6a2bc","#f4c6d6",.69);
-      }
+  function hair(head,a,width){
+    const [base,light]=hairColors[a.hairColor];
+    const bob=multiply(head,transform([0,0,0],[width,1,1]));
+    shape(bob,cap,[0,.105,-.086],[.910,.817,.736],base);
+    for(const side of [-1,1]){
+      const y=a.hair===1?-.525:a.hair===2?-.28:-.37;
+      ball(bob,[side*.692,y,-.085],[.235,a.hair===1?.375:.299,.464],base,0,side*.13,side*.10);
+      ball(bob,[side*.688,-.068,.375],[.161,.317,.240],light,0,side*.23,side*-.19);
+      if(a.hair===1)ball(bob,[side*.816,-.34,-.221],[.207,.379,.229],light,.11,side*.30,side*.20);
     }
+    ball(bob,[-.29,.450,.519],[.31,.232,.205],light,-.10,.25,.24);
+    ball(bob,[.10,.440,.600],[.322,.216,.147],light,-.03,-.06,-.108);
+    ball(bob,[.44,.443,.452],[.236,.232,.196],base,0,-.27,-.33);
     if(a.hair===2){
-      ball(lockRoot,[.08,.72,-.37],[.36,.43,.34],base,0,0,-.24,0,2);
-      ball(lockRoot,[.12,.90,-.28],[.23,.24,.21],middle,0,0,-.24,0,2);
-      bow(lockRoot,[.08,.61,-.15],"#d6a2bc","#f0bace",.81);
+      ball(bob,[.05,.66,-.49],[.349,.344,.323],base,0,0,.13);
+      blossom(bob,[.324,.62,-.272],"#fae6aa",.62);
     }
-    blossom(lockRoot,[.47,.38,.578], "#f6dbdf",.68);
-    ball(lockRoot,[.55,.31,.569],[.032,.031,.022],shine,0,0,0,.17,2);
+    const palette=hats[a.hat??0];
+    if(!palette)return;
+    const [top,band,edge]=palette;
+    const hat=multiply(bob,transform([0,.477,-.055],[.953,.833,.875],.09,0,-.105));
+    shape(hat,hatEdge,[0,0,0],[1,1,1],edge);
+    shape(hat,hatBand,[0,0,0],[1,1,1],band);
+    shape(hat,hatTop,[0,0,0],[1,1,1],top);
+    ball(hat,[.043,.887,-.042],[.086,.088,.092],band,0,-.22,-.24);
+    ball(hat,[.125,.877,-.039],[.17,.043,.07],"#f4d399",.24,.10,.25);
   }
 
-  function eyes(head,a,width,chew,smile,time){
-    const [rim,iris,inner]=eyeColors[a.iris];
+  function eyeDots(head,a,width,chew,smile,time){
     const blink=(time-blinkFrom)/.19;
     const closing=blink>=0&&blink<=1&&!reduced ? Math.sin(blink*Math.PI)**1.3 : 0;
-    const shut=Math.max(closing,chew*.51,smile*.29,a.eyes===1?.87:0);
+    const height=Math.max(.12,1-Math.max(closing,chew*.32,smile*.12));
+    const gap=(.239+(a.spacing-50)*.00095)*width;
+    const scale=.90+(a.eyeSize-50)*.006;
+    const pigment=eyeColors[a.iris];
     for(const side of [-1,1]){
-      const x=(.242+(a.spacing-50)*.00103)*width;
-      const scale=.97+(a.eyeSize-50)*.0053;
-      const p=multiply(head,transform([side*x,.019,.563-(x/width-.242)*.31],[scale,scale,1],0,side*.21,side*.095));
-      const height=Math.max(.016,(1-shut)*(a.eyes===2?.78:1));
-      const aimX=eyesAim[0]*.023, aimY=eyesAim[1]*height*.019;
-      ball(p,[0,0,.012],[.166,.149*height,.039],"#714552",0,0,0,.13);
-      ball(p,[0,-.009*height,.035],[.154,.132*height,.041],"#fff6f0",0,0,0,.18,2);
-      ball(p,[aimX,aimY,.066],[.096,.117*height,.032],rim,0,0,0,.08,2);
-      ball(p,[aimX,aimY-.010*height,.085],[.085,.098*height,.023],iris,0,0,0,.11,2);
-      ball(p,[aimX,aimY-.042*height,.105],[.062,.052*height,.008],inner,0,0,0,.19,2);
-      ball(p,[aimX,aimY+.008*height,.106],[.049,.078*height,.017],"#342b41",0,0,0,.09,2);
-      ball(p,[aimX-.032,aimY+.046*height,.121],[.025,.028*height,.012],"#fff8f1",0,0,0,.89,2);
-      ball(p,[aimX+.039,aimY-.04*height,.120],[.012,.013*height,.006],"#f9e3ee",0,0,0,.74);
-      const arch=.132*height;
-      const lineZ=shut>.63?.128:.055;
-      line(p,[[-.151,0,.05],[-.109,arch*.73,lineZ],[0,arch+.004,lineZ],[.108,arch*.78,lineZ],[.151,.01,.05]],.014,"#523342");
-      if(shut<.76){
-        bar(p,[side*.130,arch*.48,.062],[side*.173,arch*.75,.057],.009,"#523342");
-        bar(p,[side*.144,arch*.25,.059],[side*.178,arch*.40,.057],.007,"#6d4653");
+      const x=side*gap+eyesAim[0]*.013;
+      const z=.664-(Math.abs(x)/width-.239)*.22;
+      const eye=multiply(head,transform([x,-.017+eyesAim[1]*.012,z],[scale,scale,1],0,side*.28,side*.06));
+      if(a.eyes===1){
+        const curve=height*.044;
+        line(eye,[[-.056,0,0],[-.027,curve,.017],[.015,curve+.007,.018],[.054,.008,.002]],.017,pigment);
+      }else{
+        ball(eye,[0,0,0],[a.eyes===2?.053:.070,(a.eyes===2?.086:.073)*height,.019],pigment,0,0,0,.45);
       }
-      const brow=.213+.012*smile;
-      line(p,[[-.10,brow-.007,.013],[-.050,brow+.021,.028],[.026,brow+.020,.030],[.094,brow-.008,.019]],.013,"#794d5e");
     }
   }
 
   function face(root,a,time){
     const skin=skinColors[a.skin];
-    const tilt=amount(m=>m.kind==="pet"?.19:m.kind==="dance"?.095*m.energy:.0);
-    const gazeY=eyesAim[1]*.12;
+    const tilt=amount(m=>m.kind==="pet"?.19:m.kind==="dance"?.12*m.energy:m.kind==="talk"?.055*m.energy:0);
     const chew=mouthMotion(time);
-    const smile=amount(m=>m.kind==="pet"||m.kind==="wave"||m.kind==="dance"?.84:.09);
-    const head=multiply(root,transform([0,2.77,.018],[1,1,1],-gazeY+chew*.065,eyesAim[0]*.23,tilt));
-    headWorld=[head[12],head[13],head[14]+.37];
+    const speaking=amount(m=>m.kind==="talk"?.45+.38*Math.abs(Math.sin(m.phase*3)):0);
+    const smile=amount(m=>["pet","wave","dance","talk","bubbles"].includes(m.kind)?.90:.09);
+    const head=multiply(root,transform([0,2.69,.018],[1,1,1],-eyesAim[1]*.12+chew*.07,eyesAim[0]*.19,tilt));
+    headWorld=[head[12],head[13]+.11,head[14]+.39];
     const width=[1,.92,1.01][a.face]*(1+(a.cheeks-50)*.0018)*(1+.115*(size-.27));
-    const height=[1,1.055,.965][a.face];
-    const chin=(a.chin-50)*.004;
-    shape(head,a.face===2?jaw:sphere,[0,0,.010],[.687*width,.746*height,.611],skin,0,0,0,0,chin,1);
+    const height=[1,1.078,.955][a.face];
+    const chin=(a.chin-50)*.0034;
+    shape(head,a.face===2?jaw:sphere,[0,0,.025],[.844*width,.691*height,.664],skin,0,0,0,0,chin,1);
     for(const side of [-1,1]){
-      ball(head,[side*.66*width,-.047,.027],[.117,.155,.081],skin,0,0,side*.06,0,1);
-      ball(head,[side*.659*width,-.097,.098],[.035,.046,.020],"#eaa69f");
-      ball(head,[side*.684*width,-.147,.114],[.022,.032,.017],"#f8e6cf",0,0,0,.20,2);
+      ball(head,[side*.794*width,-.064,.028],[.105,.123,.071],skin,0,0,side*.09);
     }
-    hair(head,a,width,time);
-    eyes(head,a,width,chew,smile,time);
+    hair(head,a,width);
+    eyeDots(head,a,width,chew,smile,time);
     const nose=1+(a.nose-50)*.007;
-    ball(head,[0,-.145,.579],[.060*nose,.059*nose,.055*nose],skin,0,0,0,0,1);
-    ball(head,[-.015,-.148,.622],[.016*nose,.012*nose,.006],"#ffe8da",0,0,0,.12);
+    ball(head,[0,-.133,.675],[.065*nose,.046*nose,.045*nose],"#ed999a",0,0,0,.06);
     const lipSize=1+(a.lipWidth-50)*.008;
-    const mouth=multiply(head,transform([0,-.303-chin*.14,.563],[lipSize,1,1]));
-    const open=.015+.053*chew;
-    const arch=.013+.017*smile;
-    ball(mouth,[0,-.014,0],[.087,.029+open*.34,.023],"#cc7788",0,0,0,.13,2);
-    ball(mouth,[0,0,.024],[.071,open,.012],"#854754",0,0,0,.10);
-    line(mouth,[[-.084,arch,.012],[-.042,.009,.026],[0,.002,.032],[.043,.009,.026],[.084,arch,.012]],.012,"#a6556c");
-    ball(mouth,[.011,-.023-open*.25,.021],[.035,.009,.009],"#ec9da8",0,0,0,.21,2);
+    const mouth=multiply(head,transform([0,-.253-chin*.13,.653],[lipSize,1,1]));
+    const open=.010+Math.min(.061,.067*chew+.045*speaking);
+    const rise=.010+.033*smile;
+    ball(mouth,[0,-.001,.014],[.052-.013*chew,open,.016],"#b6677b",0,0,0,.28);
+    line(mouth,[[-.047,rise,.006],[-.023,.003,.021],[.018,.002,.020],[.048,rise,.005]],.009,"#b6677b");
   }
 
   function shadeRoom(time) {
-    const cream="#f9e4ca", wall="#bd92a9", floor="#eac7bc", timber="#c38e82";
-    shape(identity,rock,[0,.03,0],[2.77,.17,1.92],"#b78ea4");
-    shape(identity,rock,[0,.155,0],[2.73,.122,1.88],floor);
-    for(let i=-3;i<=3;i++){
-      const z=i*.455;
-      const x=Math.sqrt(1-(z/1.88)**2)*2.58;
-      shape(identity,box,[0,.266,z],[x,.018,.218],i%2?"#e6bcb1":"#f2d0be");
-    }
-    shape(identity,rock,[0,.305,.10],[1.25,.029,.89],"#c693b0");
-    shape(identity,rock,[0,.320,.10],[1.17,.023,.82],"#e5b7ce");
-    ball(identity,[0,.343,.10],[.59+.23*size,.026,.41],"#c99bb4");
+    const cream="#fff1d3", floor="#f8dfb6", timber="#d9a585";
+    shape(identity,rock,[0,.035,0],[2.77,.17,1.93],"#8ca6ce");
+    shape(identity,rock,[0,.154,0],[2.73,.124,1.89],floor);
+    shape(identity,rock,[0,.292,.10],[1.46,.031,1.03],"#ace2cd");
+    shape(identity,rock,[0,.319,.10],[1.353,.022,.95],"#c6eed6");
+    ball(identity,[0,.341,.10],[.65+.23*size,.024,.42],"#9ecdbb");
     if(scene==="create"){
       for(const side of [-1,1]){
-        blossom(identity,[side*1.80,.43,.47],side===1?"#f7d2ba":"#d9a8c9",1.39);
-        ball(identity,[side*1.94,.352,.60],[.14,.053,.10],"#a0a99b",0,0,side*.30);
+        blossom(identity,[side*1.80,.44,.47],side===1?"#f9ce95":"#e8a6b9",1.20);
+        ball(identity,[side*1.94,.352,.60],[.14,.053,.10],"#9bbb9d",0,0,side*.30);
       }
       return;
     }
-    const set=multiply(identity,transform([0,1.99,-1.50]));
-    shape(set,rock,[0,0,0],[1.43,.099,1.31],wall,Math.PI/2);
-    shape(set,rock,[0,0,.06],[1.27,.057,1.17],"#cbadb8",Math.PI/2);
-    shape(set,box,[0,0,.10],[1.09,.94,.016],"#f7dbd0",0,0,0,.31);
-    for(const side of [-1,1]){
-      shape(set,box,[side*.57,.02,.13],[.035,.94,.022],cream);
-      shape(set,box,[side*1.05,.02,.14],[.05,.94,.033],cream);
+    const window=multiply(identity,transform([0,1.99,-1.62]));
+    shape(window,rock,[0,0,0],[1.41,.076,1.28],"#cadaf2",Math.PI/2);
+    shape(window,rock,[0,0,.06],[1.27,.051,1.147],"#afcfef",Math.PI/2);
+    ball(window,[-.66,.65,.121],[.236,.236,.031],"#fff0b5",0,0,0,.49);
+    for(const [x,y,k] of [[-.74,-.20,.78],[.71,.41,.75]]){
+      ball(window,[x,y,.128],[.226*k,.07*k,.02],"#edf6ff",0,0,0,.51);
+      ball(window,[x-.08,y+.06*k,.127],[.127*k,.10*k,.024],"#edf6ff",0,0,0,.51);
+      ball(window,[x+.066,y+.04*k,.128],[.119*k,.08*k,.023],"#edf6ff",0,0,0,.51);
     }
-    shape(set,box,[0,.12,.16],[1.06,.037,.04],cream);
-    shape(set,box,[0,-.93,.20],[1.33,.072,.25],timber);
-    for(const side of [-1,1]){
-      const x=side*1.15;
-      ball(set,[x,.72,.23],[.205,.42,.06],"#e9bdd1",.035,side*.16,side*.22);
-      ball(set,[x,.37,.24],[.159,.35,.065],"#ecbfd1",0,side*.10,-side*.19);
-      bow(set,[x,.28,.33],"#dba9bb","#f0c7d5",.57);
+    shape(window,box,[0,-.985,.19],[1.21,.073,.19],cream);
+    const table=multiply(identity,transform([-1.90,.28,.43]));
+    shape(table,rock,[0,.46,0],[.49,.09,.42],cream);
+    for(const x of [-.27,.27])for(const z of [-.19,.19]){
+      bar(table,[x,.022,z],[x,.43,z],.058,timber);
     }
-    const table=multiply(identity,transform([-1.88,.28,.34]));
-    shape(table,rock,[0,.54,0],[.55,.08,.41],cream);
-    for(const x of [-.28,.28])for(const z of [-.20,.20]){
-      bar(table,[x,.035,z],[x,.47,z],.056,timber);
-    }
-    shape(table,pot,[0,.76,.085],[.16,.16,.145],"#b69bc5");
-    for(let i=0;i<3;i++){
-      const x=(i-1)*.097;
-      bar(table,[0,.80,.075],[x,1.08+i*.097,.075],.012,"#799382");
-      blossom(table,[x,1.09+i*.097,.082],i===1?"#f4ddd0":"#ddadc7",.55);
-    }
+    drawPlant(table);
     const plush=multiply(identity,transform([1.83,.34,.59],[1,1,1],0,-.20));
     ball(plush,[0,.26,0],[.265,.244,.201],"#e1b3a2");
     ball(plush,[0,.56,.011],[.262,.221,.202],"#ebc5b6");
@@ -730,10 +820,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     ball(plush,[0,.504,.193],[.076,.050,.032],"#fae2ce");
     ball(plush,[0,.533,.221],[.027,.023,.013],"#9b717b");
     bow(plush,[0,.361,.165],"#b89ac4","#e7bfd5",.70);
-    for(let i=0;i<5;i++){
-      const t=reduced?i:time*.6+i;
-      ball(identity,[-2.03+i*1.01,1.10+((i*.76)%2)+.07*Math.sin(t),-.65],[.014,.019,.014],"#ffefcb",0,0,0,.85);
-    }
+
   }
 
   const pieSlice = mesh([
@@ -839,8 +926,12 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     if(m.kind==="rope")return [side*.72,1.37+.105*m.energy,.27+.086*m.energy];
     if(m.kind==="dance")return [side*(.67+.16*Math.sin(m.phase+side*.8)),1.68+.25*Math.sin(m.phase+side*1.4),.55];
     if(m.kind==="stretch")return [side*.62,2.28+.15*m.energy,.36];
-    if(m.kind==="pet")return [side*.34,1.51,.58];
-    if(m.kind==="wave"&&side===1)return [.75+.13*m.energy,2.22+.07*m.energy,.53];
+    if(m.kind==="ball"&&side===1)return [.68,1.50+.33*Math.max(0,m.energy),.61];
+    if(m.kind==="water"&&side===-1)return [-.80,1.42+.15*m.energy,.53];
+    if(m.kind==="bubbles"&&side===1)return [.12,2.24,.795];
+    if(m.kind==="talk")return [side*(.52-.13*Math.max(0,m.energy)),1.46+.28*Math.max(0,side*m.energy),.54];
+    if(m.kind==="pet")return [side*.39,1.40,.64];
+    if(m.kind==="wave"&&side===1)return [.75+.13*m.energy,2.04+.07*m.energy,.56];
     return idle;
   }
 
@@ -859,7 +950,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     const wrist=hand.map((v,i)=>v-direction[i]*.080);
     const tip=hand.map((v,i)=>v+direction[i]*.102);
     const path=[cuff,elbow,wrist,hand,tip];
-    const radii=[.106,.095,.069,.096,.007];
+    const radii=[.102,.099,.089,.110,.007];
     const data=armMeshes[side===1?1:0];
     let frameX;
     for(let row=0;row<data.rings;row++){
@@ -886,8 +977,8 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   }
 
   function arm(root,side,skin,tint,time){
-    const shoulder=[side*.339,1.867,.071];
-    const idle=[side*.49,1.27+.018*Math.sin(time*1.9),.185];
+    const shoulder=[side*.345,1.797,.035];
+    const idle=[side*.66,1.16+.015*Math.sin(time*1.9),.218];
     const hand=[...idle];
     for(const m of poses){
       const target=m.food?mealHand(side,m,idle):activityHand(side,m,idle);
@@ -898,11 +989,11 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     const raised=clamp((hand[1]-1.45)/.89,0,1);
     const elbow=[side*Math.max(.475,.483+.15*raised,.92*Math.abs(hand[0])),1.51+.40*raised,.161+.22*raised];
     elbow[2]=Math.max(elbow[2],.62-Math.abs(elbow[0]));
-    const cuff=mix(shoulder,elbow,.53);
-    roundedArm(root,side,cuff,elbow,hand,skin);
-    bar(root,shoulder,cuff,.149,"#fcdfd9");
-    const trim=mix(shoulder,cuff,.92);
-    bar(root,trim,cuff,.111,tint);
+    const cuff=mix(elbow,hand,.43);
+    const elbowTip=mix(elbow,hand,.69);
+    roundedArm(root,side,cuff,elbowTip,hand,skin);
+    bar(root,shoulder,cuff,.184,tint,sleeve);
+    bar(root,shoulder,cuff,.184,"#fff4dd",sleeveHem);
     return hand;
   }
 
@@ -982,6 +1073,73 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     for(const h of [left,right])bar(root,[h[0],h[1]-.046,h[2]],[h[0],h[1]+.07,h[2]+.042],.029,"#d7a5be");
   }
 
+  const flowerColors=["#ffd68b","#ec9cb5","#abace7"];
+  function drawPlant(table){
+    const palette=flowerColors[flowers%flowerColors.length];
+    shape(table,foodBowl,[0,.714,.029],[.236,.183,.201],"#d99ca4");
+    ball(table,[0,.860,.029],[.172,.028,.151],"#a88473");
+    const growth=Math.max(0,soil-.23);
+    if(growth<.015)return;
+    const stalk=.054+growth*.134, top=.868+stalk;
+    bar(table,[0,.874,.029],[.075,top,.036],.026,"#7ba280");
+    for(const side of [-1,1]){
+      const leaf=.065+Math.min(growth,2.75)*.052;
+      const unfold=easing((growth-.26)/.74);
+      const y=.871+stalk*(side<0?.40:.60);
+      ball(table,[.039+side*leaf*.53*unfold,y,.074],[leaf,.031+leaf*.28,.048],"#a9c58d",0,side*.19,side*.54);
+    }
+    const bud=easing((soil-2.10)/.84);
+    if(bud>.01)ball(table,[.080,top+.050*bud,.035],[.081*bud,.112*bud,.077*bud],palette,0,0,.034);
+    const bloom=easing((soil-3.11)/.83);
+    if(bloom>.015){
+      const bloomRoot=multiply(table,transform([.077,top+.092,.035],[bloom,bloom,bloom],-.14,.13));
+      blossom(bloomRoot,[0,0,0],palette,2.25);
+    }
+  }
+
+  function playProps(root,left,right,time){
+    for(const m of poses){
+      if(m.weight<.025)continue;
+      const scale=easing(m.weight*1.21);
+      if(m.kind==="ball"){
+        const phase=ballBeat((time-m.start)*1000).phase;
+        const jump=reduced?.77:Math.sin(Math.PI*phase);
+        const ballRoot=multiply(root,transform([.78,.22+1.76*jump,.79],[scale,scale,scale],.2,phase*tau,.32));
+        ball(ballRoot,[0,0,0],[.172,.172,.172],"#e89ea6");
+        ball(ballRoot,[0,.034,.159],[.072,.066,.020],"#ffd9a0");
+        ball(ballRoot,[-.124,-.060,-.108],[.044,.058,.031],"#fcddad");
+      }else if(m.kind==="bubbles"){
+        const wand=multiply(root,transform([right[0]-.011,right[1]+.025,right[2]+.133],[scale,scale,scale],.14,0,-.30));
+        bar(wand,[0,-.074,0],[0,.137,0],.015,"#8eafd1");
+        const loop=Array.from({length:13},(_,i)=>[Math.sin(i*tau/12)*.064,.187+Math.cos(i*tau/12)*.064,0]);
+        line(wand,loop,.013,"#a9c4e4");
+        for(let i=0;i<6;i++){
+          const f=((time-m.start)*.64+i/6)%1;
+          const r=(.057+i*.014)*Math.sin(f*Math.PI)**.46*scale;
+          if(r<.007)continue;
+          const x=.20+f*(.72+(i%3)*.22)+Math.sin(f*4+i)*.081;
+          const y=2.38+f*(1.09+i*.15);
+          const bubble=multiply(root,transform([x,y,.91+f*.17]));
+          ball(bubble,[0,0,0],[r,r,r],i%2?"#cecced":"#b8dce6",0,0,0,.22,2);
+          ball(bubble,[-r*.29,r*.39,r*.75],[r*.23,r*.108,r*.078],"#f9f7fb",0,0,.56,.78);
+        }
+      }else if(m.kind==="water"){
+        const can=multiply(root,transform([left[0]-.085,left[1]-.065,left[2]+.118],[scale,scale,scale],0,.12,.23+m.energy*.08));
+        ball(can,[0,0,0],[.198,.165,.141],"#95bbc9");
+        ball(can,[0,.143,.003],[.156,.024,.113],"#7796ab");
+        bar(can,[-.102,-.009,.010],[-.374,.199,.006],.040,"#95bbc9");
+        ball(can,[-.373,.194,.006],[.063,.070,.057],"#b1ccd7");
+        line(can,[[.114,.016,.026],[.244,.010,.024],[.293,.099,.018],[.233,.166,.013],[.101,.151,.013]],.023,"#95bbc9");
+        for(let i=0;i<7;i++){
+          const f=((time-m.start)*1.24+i/7)%1;
+          const point=mix([left[0]-.417,left[1]+.029,.61],[-1.74,.715,.45],f);
+          point[1]+=.24*Math.sin(f*Math.PI)-.18*f*f;
+          ball(root,point,[.019*scale,.039*scale,.018*scale],"#a4d6e6",0,0,-.49,.35);
+        }
+      }
+    }
+  }
+
   function amount(fn){return poses.reduce((sum,m)=>sum+fn(m)*m.weight,0);}
 
   function update(time,delta){
@@ -997,6 +1155,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     poses=poses.filter(m=>m===action&&m.progress<1||m.weight>.003);
     const total=amount(()=>1);
     if(total>1)for(const m of poses)m.weight/=total;
+    soil+=(soilGoal-soil)*(1-Math.exp(-delta*3.5));
     size+=(sizeGoal-size)*(1-Math.exp(-delta*.56));
     yaw+=(yawGoal-yaw)*(reduced?1:1-Math.exp(-delta*10));
     if(time>blinkAt){blinkFrom=time;blinkAt=time+3.3+Math.random()*2.4;}
@@ -1004,40 +1163,33 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   }
 
   function character(time,delta){
-    const a=getAppearance(), skin=skinColors[a.skin], [fabric,tint]=outfits[a.outfit];
-    const sway=reduced?0:.02*Math.sin(time*1.65);
-    const bounce=reduced?0:amount(m=>m.kind==="rope"?Math.max(0,-m.energy)**1.5*.237:m.kind==="dance"?Math.abs(m.energy)*.067:0);
-    const lean=reduced?0:amount(m=>m.kind==="dance"?m.energy*.14:m.kind==="pet"?.08:0);
-    const root=transform([lean,.304+bounce,.046],[1,1,1],0,reduced?0:amount(m=>m.kind==="dance"?.17*m.energy:0),sway+lean*.40);
+    const a=getAppearance(), skin=skinColors[a.skin], [fabric,trim]=outfits[a.outfit];
+    const sway=reduced?0:.025*Math.sin(time*1.65);
+    const bounce=reduced?0:amount(m=>m.kind==="rope"?Math.max(0,-m.energy)**1.5*.224:m.kind==="dance"?Math.abs(m.energy)*.075:0);
+    const lean=reduced?0:amount(m=>m.kind==="dance"?m.energy*.14:m.kind==="pet"?.07:m.kind==="water"?-.16:0);
+    const root=transform([lean,.305+bounce,.051],[1,.93,1],0,reduced?0:amount(m=>m.kind==="dance"?.22*m.energy:m.kind==="water"?-.20:0),sway+lean*.45);
     footWorld=[root[12],root[13],root[14]];
-    const figure=multiply(root,transform([0,0,0],[1+.46*(size-.27),1,1+.35*(size-.27)]));
+    const figure=multiply(root,transform([0,0,0],[1+.43*(size-.27),1,1+.31*(size-.27)]));
     for(const side of [-1,1]){
-      const foot=side*(.179+.018*size);
-      ball(figure,[foot,.414,.010],[.119,.411,.109],"#fff0e7");
-      ball(figure,[foot,.269,.021],[.124,.168,.115],"#f0d6de");
-      ball(figure,[foot,.119,.116],[.159,.123,.246],"#815c78",0,side*.095,0,0,2);
-      ball(figure,[foot,.167,.153],[.119,.050,.131],"#ae829b",0,side*.095);
-      bar(figure,[foot-.117,.191,.083],[foot+.111,.191,.084],.027,"#966680");
-      ball(figure,[foot+side*.082,.221,.091],[.032,.022,.023],"#eacfa5",0,0,0,.26,2);
+      const foot=side*(.214+.018*size);
+      ball(figure,[foot,.477,.021],[.145,.353,.132],skin,0,0,0,0,1);
+      shape(figure,toyBoot,[foot,.150,.070],[.186,.152,.238],"#ba8073",0,side*.10);
+      ball(figure,[foot,.122,.201],[.182,.115,.143],"#ba8073",0,side*.11);
     }
-    shape(figure,dress,[0,0,0],[1,1,.84],fabric);
-    shape(figure,blouse,[0,0,0],[1,1,.84],"#fcdfd9");
-    ball(root,[0,2.058,.012],[.133,.160,.137],skin,0,0,0,0,1);
-    for(const s of [-1,1]){
-      ball(figure,[s*.135,1.815,.266],[.079,.094,.026],"#fff2e7",0,s*.26,s*.28);
-      ball(figure,[s*.128,1.697,.312],[.034,.032,.017],"#edc5ac",0,0,0,.16,2);
+    shape(figure,hem,[0,0,0],[1,1,.74],trim);
+    shape(figure,coat,[0,0,0],[1,1,.74],fabric);
+    ball(root,[0,2.055,.024],[.168,.223,.151],skin,0,0,0,0,1);
+    for(const side of [-1,1]){
+      ball(figure,[side*.113,1.934,.241],[.139,.129,.044],trim,-.29,side*.19,side*.51);
     }
-    bow(figure,[0,1.77,.331],tint,"#f9d5df",.67);
-    ball(figure,[0,1.343,.282],[.133,.081,.023],tint,0,0,0,.06);
-    blossom(figure,[.026,1.365,.307],"#ffddd7",.33);
-    for(let i=0;i<11;i++){
-      const t=(i-5)*.245;
-      ball(figure,[Math.sin(t)*.545,.563,.84*Math.cos(t)*.547],[.021,.017,.011],tint,0,t,0,.12);
-    }
-    const left=arm(figure,-1,skin,tint,time), right=arm(figure,1,skin,tint,time);
+    blossom(figure,[-.252,1.760,.309],"#ffd984",.78);
+    ball(figure,[.027,1.703,.322],[.030,.029,.018],"#e7c287");
+    ball(figure,[.033,1.542,.361],[.028,.027,.015],"#e7c287");
+    const left=arm(figure,-1,skin,fabric,time), right=arm(figure,1,skin,fabric,time);
     face(root,a,time);
     carryMeal(figure,left,right,time,delta);
     jumpRope(figure,left,right);
+    playProps(figure,left,right,time);
   }
 
   gl.enable(gl.DEPTH_TEST);
@@ -1052,7 +1204,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
     update(time,delta);
     const aspect=w/h;
-    const distance=(scene==="create"?8.75:9.44)*Math.max(1,1.02/aspect);
+    const distance=(scene==="create"?8.52:9.24)*Math.max(1,1.02/aspect);
     const center=1.82;
     camera=[Math.sin(yaw)*distance,center+distance*.16,Math.cos(yaw)*distance];
     viewProjection=multiply(projection(aspect),viewMatrix(camera,[0,center,0]));
@@ -1095,6 +1247,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     },
     stop:release,
     figure(value){sizeGoal=clamp(value,0,1);},
+    garden(step,blooms){soilGoal=clamp(step,0,4);flowers=blooms;},
     look(x,y){pointer=[clamp(x,-1,1),clamp(y,-1,1)];},
     rotate(delta){yawGoal=scene==="play"?clamp(yawGoal+delta,-.60,.60):yawGoal+delta;},
     center(){yawGoal=scene==="play"?0:Math.round(yaw/tau)*tau;},
@@ -1118,12 +1271,13 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
 
 const groups = [
   { key:"face", label:"脸型", values:["圆脸","鹅蛋脸","软方脸"] },
-  { key:"eyes", label:"眼型", values:["圆眼","笑眼","杏眼"] },
-  { key:"hair", label:"发型", values:["微卷短发","双马尾","丸子头"] },
-  { key:"skin", label:"肤色", values:["浅桃","暖杏","小麦","棕褐"], colors:["#f6c9b9","#e8ad92","#bf825f","#93634f"] },
-  { key:"hairColor", label:"发色", values:["可可","墨紫","豆沙","焦糖"], colors:["#593844","#392f43","#88505b","#a47555"] },
-  { key:"outfit", label:"衣服", values:["莓果粉","苔绿","雾紫","杏橘"], colors:["#a66989","#758d88","#9e83b5","#b87d69"] },
-  { key:"iris", label:"瞳色", values:["玫瑰棕","浅玻璃蓝","灰绿","丁香紫"], colors:["#986275","#6f90bd","#66978b","#9275ac"] }
+  { key:"eyes", label:"眼型", values:["圆点","笑眼","椭圆"] },
+  { key:"hair", label:"发型", values:["软短发","双辫","丸子头"] },
+  { key:"skin", label:"肤色", values:["浅桃","暖杏","小麦","棕褐"], colors:["#ffd4ce","#efbaa5","#d99574","#ad725e"] },
+  { key:"hairColor", label:"发色", values:["可可莓","雾紫","樱花粉","焦糖"], colors:["#b96d7e","#746288","#cd7898","#ba856e"] },
+  { key:"outfit", label:"衣服", values:["莓果粉","鼠尾草绿","雾紫","杏橘"], colors:["#cb8c9e","#a7bd94","#aba5cc","#d4a686"] },
+  { key:"iris", label:"眼睛颜色", values:["玫瑰","灰蓝","松绿","丁香紫"], colors:["#a85175","#555f93","#506f65","#745581"] },
+  { key:"hat", label:"帽子", values:["蜜桃帽","青柠帽","丁香帽","不戴帽"] }
 ];
 const sliders = ["cheeks","spacing","eyeSize","chin","nose","lipWidth"];
 const storageKey = "care-for-ta-dollhouse-v1";
@@ -1149,7 +1303,7 @@ function readSave(){
   const appearance={};
   for(const {key,values} of groups){
     const value=source?.appearance?.[key];
-    appearance[key]=Number.isInteger(value)&&value>=0&&value<values.length?value:0;
+    appearance[key]=Number.isInteger(value)&&value>=0&&value<values.length?value:(!source&&key==="outfit"?1:0);
   }
   if(!current&&source&&Number.isInteger(source.appearance?.outfit)){
     appearance.outfit=([1,0,2,3][source.appearance.outfit]??0);
@@ -1164,7 +1318,12 @@ function readSave(){
     address:labelText(current?.address),
     entered:source?.entered===true,
     figure:Number.isFinite(current?.figure)?clamp(current.figure,0,1):.27,
-    auto:current?.auto===true
+    auto:current?.auto===true,
+    garden:{
+      step:Number.isInteger(current?.garden?.step)?clamp(current.garden.step,0,4):0,
+      blooms:Number.isSafeInteger(current?.garden?.blooms)?Math.max(0,current.garden.blooms):0
+    },
+    mood:["good","tired"].includes(current?.mood)?current.mood:""
   };
 }
 const save=readSave();
@@ -1174,6 +1333,12 @@ let screen="create";
 let running=null;
 let pendingNotice=0;
 let nextAuto=Infinity;
+let nextChat=Infinity;
+let tab="food";
+let lastTopic="";
+let chat=null;
+let chatIsNew=false;
+let chatInitiated=false;
 let autoStep=0;
 let grab=null;
 let cameraGesture=null;
@@ -1206,10 +1371,13 @@ function refreshRun(){
   for(const button of document.querySelectorAll("[data-move]")){
     button.dataset.playing=String(running?.kind===button.dataset.move);
   }
-  const title=running?.food?"在吃 "+foods[running.food].name:exercises[running?.kind]?.name??affection[running?.kind]?.name;
+  const title=running?.food?"在吃 "+foods[running.food].name:moveItem(running?.kind)?.name;
   el("scene-status").hidden=!title;
   el("scene-status").textContent=title??"";
-  el("room-state").textContent=running?.food?"在吃东西":running?"在活动":"在小屋里";
+  el("room-state").textContent=running?.food?"在吃东西":running?.kind==="talk"?"在聊天":running?"在活动":"在小屋里";
+  el("water").disabled=running?.kind==="water";
+  const catching=running?.kind==="ball";
+  el("catch-panel").hidden=!catching;
   el("stop").hidden=!running;
 }
 function editChoices(){
@@ -1257,6 +1425,7 @@ function scene(next){
     canvas.setAttribute("role","button");
     save.entered=true;
     nextAuto=performance.now()+16000;
+    nextChat=performance.now()+34000;
   }else canvas.removeAttribute("role");
   el("feedback").hidden=true;
   world?.screen(next);
@@ -1265,10 +1434,127 @@ function scene(next){
   persist();
 }
 function setTab(kind){
-  el("food-panel").hidden=kind!=="food";
-  el("play-panel").hidden=kind!=="play";
-  el("food-tab").setAttribute("aria-pressed",String(kind==="food"));
-  el("play-tab").setAttribute("aria-pressed",String(kind==="play"));
+  tab=kind;
+  for(const name of ["food","play","garden","chat"]){
+    el(name+"-panel").hidden=name!==kind;
+    el(name+"-tab").setAttribute("aria-pressed",String(name===kind));
+  }
+  el("body-card").hidden=kind!=="food"&&kind!=="play";
+  if(kind==="chat"){
+    if(!chat)showTopics();
+    chatIsNew=false;
+    el("chat-dot").hidden=true;
+    world?.look(0,0);
+  }
+}
+
+function moveItem(kind){
+  if(kind==="water")return waterMove;
+  if(kind==="talk")return {name:"在聊天",duration:2.25};
+  return foods[kind]??exercises[kind]??playthings[kind]??affection[kind];
+}
+function showGarden(){
+  const {step,blooms}=save.garden;
+  const stage=plantStages[step];
+  el("garden-name").textContent=stage.name;
+  el("garden-note").textContent=stage.text;
+  el("garden-icon").textContent=["🪴","🌱","🌿","🌷",["🌼","🌸","🪻"][Math.max(0,blooms-1)%3]][step];
+  [...el("garden-steps").children].forEach((part,index)=>{
+    part.dataset.grown=String(index<=step);
+    if(index===step)part.setAttribute("aria-current","step");
+    else part.removeAttribute("aria-current");
+  });
+  el("water").hidden=step===4;
+  el("plant").hidden=step!==4;
+  el("bloom-count").hidden=blooms===0;
+  el("bloom-count").textContent="一起种开了 "+blooms+" 盆花";
+  world?.garden?.(step,Math.max(0,blooms-(step===4?1:0)));
+}
+function chatLine(speaker,text){
+  const p=document.createElement("p");
+  p.dataset.speaker=speaker;
+  const label=document.createElement("span");
+  label.textContent=speaker==="you"?(save.address||"你"):dollName();
+  const copy=document.createElement("span");
+  copy.className="chat-copy";
+  copy.textContent=text;
+  p.append(label,copy);
+  el("chat-log").append(p);
+  el("chat-log").scrollTop=el("chat-log").scrollHeight;
+}
+function chatChoices(choices){
+  el("chat-replies").replaceChildren(...choices.map(([text,onChoose])=>{
+    const b=document.createElement("button");
+    b.type="button";b.className="quiet";b.textContent=text;
+    b.addEventListener("click",onChoose);
+    return b;
+  }));
+}
+function say(text){
+  chatLine("doll",text);
+  start("talk");
+  showNotice(text,true);
+}
+function showTopics(){
+  chat=null;
+  el("chat-log").replaceChildren();
+  chatLine("doll","我在呢，想聊点什么？");
+  chatChoices(["today","little","plant","snack"].map(id=>[smallTalk[id].name,()=>openChat(id)]));
+  el("chat-new").hidden=true;
+}
+function openChat(id,invited=false){
+  chat={id,step:0};
+  lastTopic=id;
+  el("chat-log").replaceChildren();
+  if(!invited)chatLine("you",smallTalk[id].name+"吧。");
+  const topic=smallTalk[id];
+  say(topic.prompt);
+  el("chat-new").hidden=false;
+  chatChoices(topic.replies.map(([player,reply,followups,mood])=>[player,()=>{
+    if(chat?.id!==id||chat.step!==0)return;
+    chat.step=1;
+    chatLine("you",player);
+    say(reply);
+    if(mood!==undefined){save.mood=mood;persist();}
+    chatChoices(followups.map(([words,answer])=>[words,()=>{
+      if(chat?.id!==id||chat.step!==1)return;
+      chat.step=2;
+      chatLine("you",words);
+      say(answer);
+      chatChoices([]);
+      nextChat=performance.now()+88000;
+    }]));
+  }]));
+  if(invited&&tab!=="chat"){
+    chatIsNew=true;
+    el("chat-dot").hidden=false;
+  }
+}
+function initiateChat(){
+  if(chatIsNew||(chat&&chat.step<2)){nextChat=performance.now()+12500;return;}
+  if(chatInitiated){nextChat=Infinity;return;}
+  chatInitiated=true;
+  const possible=save.mood==="tired"?["rest","little","plant"]:save.garden.step>0?["plant","little","snack"]:["little","snack","today"];
+  const topic=possible.find(id=>id!==lastTopic);
+  openChat(topic,true);
+}
+
+function refreshCatch(now){
+  if(running?.kind!=="ball")return;
+  const timing=ballBeat(now-running.start);
+  el("catch-marker").style.left=(timing.phase*100)+"%";
+}
+function attemptCatch(){
+  if(running?.kind!=="ball")return;
+  const beat=ballBeat(performance.now()-running.start);
+  if(beat.cycle===running.lastCatch)return;
+  if(!beat.ready){
+    el("catch-status").textContent="等球到空中再按。";
+    return;
+  }
+  running.lastCatch=beat.cycle;
+  running.catches++;
+  el("catch-status").textContent="接住 "+running.catches+" 次";
 }
 
 function applyTill(now){
@@ -1283,6 +1569,12 @@ function applyTill(now){
       move.credit=eaten;
       persist();
     }
+  }else if(move.kind==="water"&&progress>=1&&!move.credit){
+    move.credit=1;
+    save.garden.step=Math.min(4,save.garden.step+1);
+    if(save.garden.step===4)save.garden.blooms++;
+    showGarden();
+    persist();
   }else if(exercises[move.kind]&&progress>move.credit){
     setFigure(save.figure-(progress-move.credit)*exercises[move.kind].change);
     move.credit=progress;
@@ -1291,14 +1583,21 @@ function applyTill(now){
   return progress>=1;
 }
 function start(kind,{automatic=false}={}){
-  if(screen!=="play"||running?.kind===kind)return;
+  if(screen!=="play"||(running?.kind===kind&&kind!=="talk")||(kind==="water"&&save.garden.step===4))return;
   const food=foods[kind]?kind:null;
-  const item=foods[kind]??exercises[kind]??affection[kind];
+  const item=moveItem(kind);
   if(!item)return;
   const now=performance.now();
   applyTill(now);
   el("feedback").hidden=true;
+  if(!automatic)nextChat=now+34000;
   running={kind,food,duration:item.duration,start:now,credit:0};
+  if(kind==="ball"){
+    running.catches=0;
+    running.lastCatch=-1;
+    el("catch-status").textContent="球升到绿色区时按「接一下」。";
+    refreshCatch(now);
+  }
   world?.play(kind,item.duration,food);
   refreshRun();
   if(automatic)showNotice("我自己动一会儿。",true);
@@ -1316,15 +1615,18 @@ function stop(show=true){
 function update(){
   if(screen!=="play"||document.hidden)return;
   const now=performance.now();
+  refreshCatch(now);
   if(running && applyTill(now)){
-    const id=running.kind;
-    const item=foods[id]??exercises[id]??affection[id];
+    const {kind,catches}=running;
     running=null;
     nextAuto=now+21000;
     refreshRun();
     persist();
-    showNotice(item.reply,true);
+    if(kind==="ball"&&catches>0)showNotice("接到了 "+catches+" 次。刚才那球接得真稳。",true);
+    else if(kind==="water"&&save.garden.step===4)showNotice("你看，开花啦！",true);
+    else if(kind!=="talk")showNotice(moveItem(kind).reply,true);
   }
+  if(!running&&now>=nextChat) initiateChat();
   if(!running&&save.auto&&now>=nextAuto){
     const kind=["stretch","dance","rope"][autoStep++%3];
     start(kind,{automatic:true});
@@ -1439,6 +1741,18 @@ el("enter").addEventListener("click",()=>{scene("play");el("room-title").setAttr
 el("edit").addEventListener("click",()=>{scene("create");el("creator-title").setAttribute("tabindex","-1");el("creator-title").focus({preventScroll:true});});
 el("food-tab").addEventListener("click",()=>setTab("food"));
 el("play-tab").addEventListener("click",()=>setTab("play"));
+el("garden-tab").addEventListener("click",()=>setTab("garden"));
+el("chat-tab").addEventListener("click",()=>setTab("chat"));
+el("chat-new").addEventListener("click",showTopics);
+el("water").addEventListener("click",()=>start("water"));
+el("plant").addEventListener("click",()=>{
+  if(save.garden.step!==4)return;
+  save.garden.step=0;
+  persist();
+  showGarden();
+  showNotice("给下一颗种子留个位子。",true);
+});
+el("catch").addEventListener("click",attemptCatch);
 el("pet").addEventListener("click",()=>start("pet"));
 el("wave").addEventListener("click",()=>start("wave"));
 el("stop").addEventListener("click",()=>stop());
@@ -1521,12 +1835,18 @@ el("sound").addEventListener("click",async()=>{
 });
 
 el("food-grid").replaceChildren(...Object.entries(foods).map(([id,item])=>buttonFor(id,item,"food")));
-el("activity-grid").replaceChildren(...Object.entries(exercises).map(([id,item])=>buttonFor(id,item,"activity")));
+el("activity-grid").replaceChildren(...Object.entries({...playthings,...exercises}).map(([id,item])=>buttonFor(id,item,"activity")));
+el("garden-steps").replaceChildren(...plantStages.map(item=>{
+  const stage=document.createElement("li");
+  stage.textContent=item.name;
+  return stage;
+}));
+showGarden();
 editChoices();
 setTab("food");
 setFigure(save.figure);
 scene(save.entered?"play":"create");
-window.setInterval(update,160);
+window.setInterval(update,68);
 </script>
 </body>
 </html>
