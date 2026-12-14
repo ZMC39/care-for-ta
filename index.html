@@ -162,6 +162,24 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
 #color-inputs input::-webkit-color-swatch-wrapper{padding:2px}
 #reset-colors{min-height:30px;font-size:.78rem;padding:3px 8px}
 @media(max-width:480px){.aside{bottom:50px;font-size:.84rem}.scene-bottom>span{max-width:53%}}
+
+.proportions{border:none;padding:0;margin:0 0 12px}
+.proportions legend,#pins strong,.spark-card strong{font-size:.94rem;font-weight:720}
+.proportions .fine-tune{margin-top:5px;background:#eef2fc}
+.shape-tools,.spark-card>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.84rem}
+.shape-tools{margin-top:6px}
+.shape-tools input{vertical-align:middle;accent-color:var(--accent)}
+.shape-tools button{min-height:32px;font-size:.78rem}
+.spark-card,#pins{padding:12px;margin-top:10px;background:#f4effb;border-radius:14px}
+.spark-card p,#pins p{font-size:.85rem;margin:6px 0 9px;color:#534e6c}
+#spark-keys,#pin-options{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+#spark-keys button{flex:1}
+#spark-keys button[data-lit=true],#pin-options button[aria-pressed=true]{background:#ffedb5;border-color:#e2b755;color:#684324}
+#spark-best{color:#665586}
+#pin-options button{font-size:.82rem;padding:5px 9px}
+#pin-options button:disabled{opacity:.53}
+@media(max-width:740px){.layout[data-screen=create] .stage{position:sticky;top:0;z-index:3;min-height:clamp(235px,41svh,355px)}}
+@media(min-width:741px){.layout[data-screen=create] .stage{position:sticky;top:10px;align-self:start;height:calc(100svh - 95px);min-height:445px}}
 </style>
 </head>
 <body>
@@ -170,7 +188,7 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
   <div class="mast-actions">
     <button id="sound" class="quiet" type="button" aria-pressed="false">环境音</button>
     <button id="address-open" class="quiet" type="button">称呼</button>
-    <button id="edit" class="quiet" type="button" hidden>捏脸 / 改名</button>
+    <button id="edit" class="quiet" type="button" hidden>外貌 / 体形</button>
   </div>
 </header>
 <main id="app" class="layout" data-screen="create">
@@ -194,12 +212,23 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
   </section>
 
   <section id="creator" class="panel" aria-labelledby="creator-title">
-    <h1 id="creator-title">捏脸与取名</h1>
+    <h1 id="creator-title">捏脸、体形与取名</h1>
     <label class="name-field" for="companion-name"><span>娃娃的名字</span><input id="companion-name" type="text" placeholder="小满" maxlength="24" autocomplete="off"></label>
     <div class="creator-actions">
       <button id="shuffle" class="quiet" type="button">随机外貌</button>
       <button id="enter" class="primary" type="button">回小屋</button>
     </div>
+    <fieldset class="proportions">
+      <legend>自定义体形</legend>
+      <div class="fine-tune">
+        <label>圆润度<input id="fullness" type="range" min="0" max="100" step="1"></label>
+        <label>身高<input id="stature" type="range" min="0" max="100"></label>
+        <label>腿长<input id="legs" type="range" min="0" max="100"></label>
+        <label>肩宽<input id="shoulders" type="range" min="0" max="100"></label>
+      </div>
+      <div class="shape-tools"><label><input id="lock-shape" type="checkbox">固定圆润度</label>
+      <button id="reset-shape" type="button" class="quiet">恢复默认体形</button></div>
+    </fieldset>
     <div id="customizer"></div>
     <fieldset class="mix-colors">
       <legend>自定义颜色</legend>
@@ -232,6 +261,13 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
     </section>
     <section id="play-panel" aria-labelledby="play-tab" hidden>
       <div id="activity-grid" class="activity-grid"></div>
+      <section class="spark-card">
+        <div><strong>小熊藏星星</strong><span id="spark-best"></span></div>
+        <p id="spark-note" role="status">记住星星出现的顺序，再依次点小屋里的物件。</p>
+        <div id="spark-keys" hidden></div>
+        <button class="quiet" id="spark-start" type="button">开始找星星</button>
+        <button class="quiet" id="spark-repeat" type="button" hidden>再看一次</button>
+      </section>
       <div id="catch-panel" class="catch-panel" hidden>
         <div class="catch-track" aria-hidden="true"><i></i><b id="catch-marker"></b></div>
         <div class="catch-line"><span id="catch-status">球升到高处时按「接球」。</span><button id="catch" class="quiet" type="button">接一下</button></div>
@@ -248,14 +284,19 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
       <button id="plant" class="quiet care-button" type="button" hidden>种下一盆</button>
       <p id="bloom-count" class="small-note" hidden></p>
     </section>
+    <section id="pins" hidden>
+      <strong>我的发饰</strong>
+      <p class="small-note">每种开一盆新颜色的花，就多一枚花夹。找齐四轮星星可获得星星夹。</p>
+      <div id="pin-options"></div>
+    </section>
     <section id="chat-panel" aria-labelledby="chat-tab" hidden>
       <div id="chat-log" class="chat-log" role="log" aria-label="小屋聊天" aria-live="polite"></div>
       <div id="chat-replies" class="chat-replies" aria-label="选择怎么回答"></div>
       <button id="chat-new" class="quiet" type="button">换个话题</button>
     </section>
     <div id="body-card" class="body-card">
-      <label for="figure"><span>体型</span><span id="body-text" aria-hidden="true"></span></label>
-      <meter id="figure" min="0" max="1" value=".27">体型</meter>
+      <label for="figure"><span>体形</span><span id="body-text" aria-hidden="true"></span></label>
+      <meter id="figure" min="0" max="1" value=".27">体形</meter>
       <div class="meter-labels"><span>纤细</span><span>圆润</span></div>
     </div>
     <div id="room-objects" aria-label="场景互动">
@@ -858,10 +899,34 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       ball(head,[side*.794*width,-.064,.028],[.105,.123,.071],skin,0,0,side*.09);
     }
     hair(head,a,width);
+    if(a.pin){
+      const pin=multiply(head,transform([-.566*width,.213,.607],[1,1,1],-.15,-.46,.24));
+      if(a.pin==="star")star(pin,[0,0,0],.144);
+      else blossom(pin,[0,0,0],flowerColors[Number(a.pin)-1],1.38);
+    }
     eyeDots(head,a,width,chew,smile,time);
     const nose=1+(a.nose-50)*.007;
     ball(head,[0,-.133,.675],[.065*nose,.046*nose,.045*nose],"#ed999a",0,0,0,.06);
     drawMouth(head,a,faceWidth,faceHeight,chin,chew,speaking,smile);
+  }
+
+  let sparkle=null;
+  function makeStar(){
+    const vertices=[0,0,.32,0,0,1,0,0,-.22,0,0,-1];
+    const faces=[];
+    for(let i=0;i<10;i++){
+      const angle=tau*i/10, radius=i%2?.48:1;
+      const x=Math.sin(angle), y=Math.cos(angle);
+      vertices.push(radius*x,radius*y,0,x*.55,y*.55,.84);
+      const next=2+(i+1)%10;
+      faces.push(0,next,2+i,1,2+i,next);
+    }
+    return mesh(vertices,faces);
+  }
+  const starMesh=makeStar();
+  function star(parent,at,radius){
+    shape(parent,starMesh,at,[radius,radius,radius],"#ffc03f",0,0,.12,.33);
+    ball(parent,[at[0]-.15*radius,at[1]+.13*radius,at[2]+.31*radius],[radius*.12,radius*.13,radius*.04],"#fff0b4");
   }
 
   let evening=false, bearStart=-10;
@@ -879,6 +944,11 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
         ball(identity,[side*1.94,.352,.60],[.14,.053,.10],"#9bbb9d",0,0,side*.30);
       }
       return;
+    }
+    if(sparkle){
+      const [x,y,z]=roomSpots[sparkle];
+      const offset=sparkle==="bear"?.69:sparkle==="pot"?.84:.13;
+      star(identity,[x,y+offset,z+(sparkle==="window"?.35:.25)],.225);
     }
     const window=multiply(identity,transform(roomSpots.window,[.68,.68,.68]));
     shape(window,rock,[0,0,0],[1.41,.076,1.28],"#cadaf2",Math.PI/2);
@@ -1074,7 +1144,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   }
 
   function arm(root,side,skin,tint,time){
-    const shoulder=[side*.345,1.797,.035];
+    const shoulder=[side*(.345+((getAppearance().shoulders??50)-50)*.00145),1.797,.035];
     const idle=[side*.66,1.16+.015*Math.sin(time*1.9),.218];
     const hand=[...idle];
     for(const m of poses){
@@ -1260,14 +1330,18 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     const sway=reduced?0:.025*Math.sin(time*1.65);
     const bounce=reduced?0:amount(m=>m.kind==="rope"?Math.max(0,-m.energy)**1.5*.224:m.kind==="dance"?Math.abs(m.energy)*.075:0);
     const lean=reduced?0:amount(m=>m.kind==="dance"?m.energy*.14:m.kind==="pet"?.07:m.kind==="water"?-.16:0);
-    const root=transform([lean,.305+bounce,.051],[1,.93,1],0,reduced?0:amount(m=>m.kind==="dance"?.22*m.energy:m.kind==="water"?-.20:0),sway+lean*.45);
-    footWorld=[root[12],root[13],root[14]];
+    const legOffset=((a.legs??50)-50)*.0028;
+    const height=.93+((a.stature??50)-50)*.00155;
+    const feet=transform([lean,.305+bounce,.051],[1,height,1],0,reduced?0:amount(m=>m.kind==="dance"?.22*m.energy:m.kind==="water"?-.20:0),sway+lean*.45);
+    const root=multiply(feet,transform([0,legOffset,0]));
+    footWorld=[feet[12],feet[13],feet[14]];
+    const legs=multiply(feet,transform([0,0,0],[1+.43*(size-.27),1,1+.31*(size-.27)]));
     const figure=multiply(root,transform([0,0,0],[1+.43*(size-.27),1,1+.31*(size-.27)]));
     for(const side of [-1,1]){
       const foot=side*(.214+.018*size);
-      ball(figure,[foot,.477,.021],[.145,.353,.132],skin,0,0,0,0,1);
-      shape(figure,toyBoot,[foot,.150,.070],[.186,.152,.238],"#ba8073",0,side*.10);
-      ball(figure,[foot,.122,.201],[.182,.115,.143],"#ba8073",0,side*.11);
+      ball(legs,[foot,.477+legOffset*.5,.021],[.145,.353+legOffset*.5,.132],skin,0,0,0,0,1);
+      shape(legs,toyBoot,[foot,.150,.070],[.186,.152,.238],"#ba8073",0,side*.10);
+      ball(legs,[foot,.122,.201],[.182,.115,.143],"#ba8073",0,side*.11);
     }
     shape(figure,hem,[0,0,0],[1,1,.74],trim);
     shape(figure,coat,[0,0,0],[1,1,.74],fabric);
@@ -1297,8 +1371,11 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
     update(time,delta);
     const aspect=w/h;
-    const distance=(scene==="create"?8.52:9.24)*Math.max(1,1.02/aspect);
-    const center=1.82;
+    
+    const appearance=getAppearance();
+    const extraHeight=((appearance.stature??50)-50)*.006+((appearance.legs??50)-50)*.0028;
+    const center=1.82+extraHeight*.47;
+    const distance=(scene==="create"?8.52:9.24)*Math.max(1,1.02/aspect)*(1+Math.max(0,extraHeight)*.21);
     camera=[Math.sin(yaw)*distance,center+distance*.16,Math.cos(yaw)*distance];
     viewProjection=multiply(projection(aspect),viewMatrix(camera,[0,center,0]));
     gl.uniformMatrix4fv(uniform.ViewProjection,false,viewProjection);
@@ -1339,11 +1416,12 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       poses.push(action);
     },
     stop:release,
-    figure(value){sizeGoal=clamp(value,0,1);},
+    figure(value){sizeGoal=clamp(value,0,1);if(scene==="create")size=sizeGoal;},
     garden(step,blooms){soilGoal=clamp(step,0,4);flowers=blooms;},
     look(x,y){pointer=[clamp(x,-1,1),clamp(y,-1,1)];},
     rotate(delta){yawGoal=scene==="play"?clamp(yawGoal+delta,-.60,.60):yawGoal+delta;},
     center(){yawGoal=scene==="play"?0:Math.round(yaw/tau)*tau;},
+    highlight(id){sparkle=id;},
     setEvening(value){evening=value;},
     bounceBear(){bearStart=performance.now()/1000;},
     spotAt(x,y){
@@ -1384,6 +1462,7 @@ const groups = [
   { key:"iris", label:"眼睛颜色", values:["玫瑰","灰蓝","松绿","丁香紫"], colors:["#a85175","#555f93","#506f65","#745581"] },
   { key:"hat", label:"帽子", values:["蜜桃帽","青柠帽","丁香帽","不戴帽"] }
 ];
+const bodyKeys=["stature","legs","shoulders"];
 const sliders = ["cheeks","spacing","eyeSize","chin","nose","lipWidth"];
 const storageKey = "care-for-ta-dollhouse-v1";
 const oldStorageKey = "windowlight-3d-v1";
@@ -1417,11 +1496,16 @@ function readSave(){
   if(!current&&source&&Number.isInteger(source.appearance?.outfit)){
     appearance.outfit=([1,0,2,3][source.appearance.outfit]??0);
   }
-  for(const key of sliders){
+  for(const key of [...sliders,...bodyKeys]){
     const value=source?.appearance?.[key];
     appearance[key]=Number.isFinite(value)?clamp(value,0,100):50;
   }
+  const best=Number.isInteger(current?.best)?clamp(current.best,0,4):0;
+  const pin=current?.appearance?.pin;
+  appearance.pin=(pin==="star"&&best===4)||(["1","2","3"].includes(pin)&&Number(pin)<=current?.garden?.blooms)?pin:"";
   return {
+    best,
+    locked:current?.locked===true,
     appearance,
     name:labelText(source?.name),
     address:labelText(current?.address),
@@ -1508,6 +1592,7 @@ function setFigure(value){
   save.figure=clamp(value,0,1);
   world?.figure(save.figure);
   el("figure").value=save.figure;
+  el("fullness").value=Math.round(save.figure*100);
   el("body-text").textContent=save.figure<.27?"纤细":save.figure<.70?"柔软":"圆润";
 }
 function refreshRun(){
@@ -1574,6 +1659,7 @@ function editChoices(){
   }));
 }
 function scene(next){
+  if(hunt)finishHunt("记住星星的位置，按顺序点一遍。");
   closeAside();
   if(next!==screen)stop(false);
   screen=next;
@@ -1597,7 +1683,9 @@ function scene(next){
   persist();
 }
 function setTab(kind){
+  if(hunt&&kind!=="play")finishHunt("下次再和小熊玩吧。");
   tab=kind;
+  el("pins").hidden=kind!=="garden";
   closeAside();
   for(const name of ["food","play","garden","chat"]){
     el(name+"-panel").hidden=name!==kind;
@@ -1618,6 +1706,7 @@ function moveItem(kind){
   return foods[kind]??exercises[kind]??playthings[kind]??affection[kind];
 }
 function showGarden(){
+  refreshPins();
   const {step,blooms}=save.garden;
   const stage=plantStages[step];
   el("garden-name").textContent=stage.name;
@@ -1737,7 +1826,7 @@ function applyTill(now){
     const item=foods[move.food];
     const eaten=chewCycle(progress,item.portions).eaten;
     if(eaten>move.credit){
-      setFigure(save.figure+(eaten-move.credit)*item.gain/item.portions);
+      if(!save.locked)setFigure(save.figure+(eaten-move.credit)*item.gain/item.portions);
       move.credit=eaten;
       if(move.kind==="fries"&&eaten===1&&el("aside").hidden){
         move.asked=true;
@@ -1752,13 +1841,14 @@ function applyTill(now){
     showGarden();
     persist();
   }else if(exercises[move.kind]&&progress>move.credit){
-    setFigure(save.figure-(progress-move.credit)*exercises[move.kind].change);
+    if(!save.locked)setFigure(save.figure-(progress-move.credit)*exercises[move.kind].change);
     move.credit=progress;
     if(now-saveAt>950){saveAt=now;persist();}
   }
   return progress>=1;
 }
 function start(kind,{automatic=false}={}){
+  if(hunt)finishHunt("下次再和小熊玩吧。");
   if(screen!=="play"||(running?.kind===kind&&kind!=="talk")||(kind==="water"&&save.garden.step===4))return;
   const food=foods[kind]?kind:null;
   const item=moveItem(kind);
@@ -1792,6 +1882,7 @@ function stop(show=true){
 function update(){
   if(screen!=="play"||document.hidden)return;
   const now=performance.now();
+  if(hunt){updateHunt(now);return;}
   refreshCatch(now);
   if(running && applyTill(now)){
     const {kind,catches,asked}=running;
@@ -1912,8 +2003,23 @@ el("customizer").addEventListener("change",ev=>{
   if(group.colors||key==="hat")editChoices();
   persist();
 });
-for(const key of sliders)el(key).addEventListener("input",ev=>{
+for(const key of [...sliders,...bodyKeys])el(key).addEventListener("input",ev=>{
   save.appearance[key]=clamp(Number(ev.target.value),0,100);
+  persist();
+});
+el("fullness").addEventListener("input",ev=>{
+  setFigure(Number(ev.target.value)/100);
+  persist();
+});
+el("lock-shape").checked=save.locked;
+el("lock-shape").addEventListener("change",ev=>{
+  save.locked=ev.target.checked;
+  persist();
+});
+for(const key of bodyKeys)el(key).value=save.appearance[key];
+el("reset-shape").addEventListener("click",()=>{
+  for(const key of bodyKeys)el(key).value=save.appearance[key]=50;
+  setFigure(.27);
   persist();
 });
 el("reset-colors").addEventListener("click",()=>{
@@ -1953,7 +2059,7 @@ el("auto").addEventListener("change",ev=>{
   nextAuto=performance.now()+11000;
   persist();
 });
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&running)stop(false);});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&running)stop(false);if(!document.hidden&&hunt)demonstrate(performance.now());});
 
 function updateSky(){
   stage.dataset.evening=String(save.evening);
@@ -1961,6 +2067,7 @@ function updateSky(){
   el("window-action").textContent=save.evening?"看看晴天":"窗边看星星";
 }
 function interactWith(id){
+  if(hunt){pickSpot(id);return;}
   if(id==="window"){
     save.evening=!save.evening;
     updateSky();
@@ -1997,9 +2104,9 @@ canvas.addEventListener("pointermove",ev=>{
   if(cameraGesture.id!==ev.pointerId)return;
   if(!cameraGesture.moved&&Math.hypot(ev.clientX-cameraGesture.firstX,ev.clientY-cameraGesture.firstY)>6){
     cameraGesture.moved=true;
-    if(cameraGesture.stroke)start("pet");
+    if(cameraGesture.stroke&&!hunt)start("pet");
   }
-  if(cameraGesture.moved&&!cameraGesture.stroke){
+  if(cameraGesture.moved&&!cameraGesture.stroke&&!hunt){
     canvas.classList.add("dragging");
     world.rotate((ev.clientX-cameraGesture.x)*.012);
   }
@@ -2009,7 +2116,8 @@ canvas.addEventListener("pointerup",ev=>{
   if(!cameraGesture||cameraGesture.id!==ev.pointerId)return;
   if(!cameraGesture.moved&&screen==="play"){
     const point=pointOnCanvas(ev.clientX,ev.clientY);
-    if(world.touchesBody(...point))start("wave");
+    if(hunt)pickSpot(world.spotAt(...point));
+    else if(world.touchesBody(...point))start("wave");
     else interactWith(world.spotAt(...point));
   }
   cameraGesture=null;
@@ -2053,6 +2161,132 @@ el("sound").addEventListener("click",async()=>{
   finally{button.disabled=false;}
 });
 
+const spots={window:"窗户",pot:"花盆",bear:"小熊"};
+const pinLabels={"1":"🌼 杏黄","2":"🌸 樱粉","3":"🪻 淡紫",star:"⭐ 星星","":"摘下"};
+let hunt=null;
+
+function refreshPins(){
+  el("pin-options").replaceChildren(...Object.entries(pinLabels).map(([id,name])=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="quiet";
+    button.disabled=id==="star"?save.best<4:Number(id)>save.garden.blooms;
+    button.textContent=name;
+    button.setAttribute("aria-pressed",String(save.appearance.pin===id));
+    button.addEventListener("click",()=>{
+      save.appearance.pin=id;
+      persist();
+      refreshPins();
+      showNotice(id?"别在这边好看吗？我想照照镜子。":"好，先收起来。");
+    });
+    return button;
+  }));
+  el("spark-best").textContent=save.best===4?"已获得星星夹":save.best?"最好成绩 "+save.best+" / 4":"";
+}
+
+function lightSpot(id){
+  world?.highlight?.(id);
+  for(const key of el("spark-keys").children)key.dataset.lit=String(key.dataset.spot===id);
+}
+function finishHunt(message){
+  hunt=null;
+  lightSpot(null);
+  el("spark-start").textContent="开始找星星";
+  el("spark-repeat").hidden=true;
+  el("spark-keys").hidden=true;
+  el("spark-note").textContent=message;
+  el("scene-hint").textContent="点窗户、小熊或花盆";
+  nextAuto=performance.now()+19000;
+  nextChat=performance.now()+35000;
+}
+function demonstrate(now){
+  hunt.showing=true;
+  hunt.start=now;
+  hunt.index=0;
+  hunt.frame=-1;
+  el("spark-repeat").hidden=true;
+  el("scene-hint").textContent="看星星出现的顺序";
+  el("spark-note").textContent="第 "+(hunt.path.length-1)+" / 4 轮 · 看好啦！";
+  lightSpot(null);
+}
+function extendPath(){
+  const choices=Object.keys(spots).filter(id=>id!==hunt.path.at(-1));
+  hunt.path.push(choices[Math.floor(Math.random()*choices.length)]);
+}
+function updateHunt(now){
+  if(!hunt.showing){
+    if(now>=hunt.fadeAt)lightSpot(null);
+    return;
+  }
+  const elapsed=now-hunt.start-650;
+  if(elapsed<0)return;
+  const index=Math.floor(elapsed/980);
+  if(index>=hunt.path.length){
+    hunt.showing=false;
+    lightSpot(null);
+    el("scene-hint").textContent="轮到你了 · 点场景里的物件";
+    el("spark-repeat").hidden=false;
+    el("spark-note").textContent="照刚才的顺序点一遍。忘了可以再看。";
+    return;
+  }
+  const frame=index*2+Number(elapsed%980>=700);
+  if(frame!==hunt.frame){
+    hunt.frame=frame;
+    lightSpot(frame%2?null:hunt.path[index]);
+  }
+}
+function pickSpot(id){
+  if(hunt.showing||!spots[id])return;
+  if(id!==hunt.path[hunt.index]){
+    demonstrate(performance.now());
+    el("spark-note").textContent="差一点点，再看一遍这一轮吧。";
+    return;
+  }
+  lightSpot(id);
+  hunt.fadeAt=performance.now()+310;
+  hunt.index++;
+  el("spark-note").textContent="找到了 "+hunt.index+" / "+hunt.path.length;
+  if(hunt.index<hunt.path.length)return;
+  save.best=Math.max(save.best,hunt.path.length-1);
+  if(hunt.path.length===5){
+    save.appearance.pin="star";
+    finishHunt("四轮全找齐啦！星星夹戴好啦，可在「种花」里换发饰。");
+    world?.bounceBear();
+    start("wave");
+  }else{
+    extendPath();
+    demonstrate(performance.now()+450);
+  }
+  persist();
+  refreshPins();
+}
+function setupHunt(){
+  for(const [id,name] of Object.entries(spots)){
+    const key=document.createElement("button");
+    key.type="button";
+    key.className="quiet";
+    key.dataset.spot=id;
+    key.textContent=name;
+    key.addEventListener("click",()=>pickSpot(id));
+    el("spark-keys").append(key);
+  }
+  el("spark-start").addEventListener("click",()=>{
+    if(hunt){finishHunt("下次再和小熊玩吧。");return;}
+    stop(false);
+    closeAside();
+    el("feedback").hidden=true;
+    world?.center();
+    hunt={path:[]};
+    extendPath();
+    extendPath();
+    el("spark-start").textContent="结束游戏";
+    el("spark-keys").hidden=false;
+    demonstrate(performance.now());
+  });
+  el("spark-repeat").addEventListener("click",()=>{if(hunt)demonstrate(performance.now());});
+}
+
+setupHunt();
 el("food-grid").replaceChildren(...Object.entries(foods).map(([id,item])=>buttonFor(id,item,"food")));
 el("activity-grid").replaceChildren(...Object.entries({...playthings,...exercises}).map(([id,item])=>buttonFor(id,item,"activity")));
 el("garden-steps").replaceChildren(...plantStages.map(item=>{
