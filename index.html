@@ -515,7 +515,16 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     const angle = -Math.PI / 2 + Math.PI * i / 24;
     return [Math.cos(angle), Math.sin(angle)];
   }));
-  const jaw = lathe([[0,-1],[.34,-.96],[.63,-.84],[.86,-.61],[.96,-.29],[1,.06],[.96,.39],[.84,.66],[.61,.87],[.3,.97],[0,1]]);
+  const jawProfile = [[0,-1],[.34,-.96],[.63,-.84],[.86,-.61],[.96,-.29],[1,.06],[.96,.39],[.84,.66],[.61,.87],[.3,.97],[0,1]];
+  const jaw = lathe(jawProfile);
+  const mouthSegments = 24;
+  const mouthPoints = new Float32Array((mouthSegments+1)*2*6);
+  const mouthFaces = [];
+  for(let i=0;i<mouthSegments;i++){
+    const a=i*2;
+    mouthFaces.push(a,a+1,a+2,a+2,a+1,a+3);
+  }
+  const mouthShape = mesh(mouthPoints,mouthFaces);
   const rock = lathe([[0,-1],[.84,-1],[1,-.64],[1,.62],[.84,1],[0,1]], 48);
   const coatProfile = [[0,.54],[.676,.54],[.719,.56],[.737,.60],[.735,.65],[.648,.89],
     [.566,1.17],[.489,1.45],[.455,1.69],[.421,1.85],[.323,1.96],[.196,2.01],[0,2.025]];
@@ -751,18 +760,56 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     }
   }
 
+  function drawMovingMesh(model,object,points,color,glow=0,finish=0){
+    gl.bindBuffer(gl.ARRAY_BUFFER,object.vertices);
+    gl.bufferData(gl.ARRAY_BUFFER,points,gl.DYNAMIC_DRAW);
+    activeMesh=undefined;
+    paint(model,object,color,glow,0,finish);
+  }
+
+  function drawMouth(head,a,faceWidth,faceHeight,chin,chew,speaking,smile){
+    const width=(.061-.010*chew+.007*smile)*(1+(a.lipWidth-50)*.008);
+    const center=-.253-chin*.13;
+    const lift=.013+.027*smile;
+    const open=Math.min(.067,.072*chew+.053*speaking);
+    for(let i=0;i<=mouthSegments;i++){
+      const t=i/mouthSegments*2-1;
+      const x=t*width;
+      const taper=(1-t*t)**.67;
+      const arc=center+lift*t*t-open*.16*taper;
+      const edges=[arc+(.0045+open*.30)*taper,arc-(.006+open*.76)*taper];
+      for(let edge=0;edge<2;edge++){
+        const y=edges[edge];
+        const normalizedY=y/faceHeight;
+        // Invert the same chin deformation used by the face vertex shader.
+        const localY=2*normalizedY/(1+Math.sqrt(1-4*chin*normalizedY));
+        let radius=Math.sqrt(1-localY*localY);
+        if(a.face===2){
+          const end=jawProfile.findIndex(([,v])=>localY<=v);
+          const [r1,y1]=jawProfile[end-1], [r2,y2]=jawProfile[end];
+          radius=r1+(r2-r1)*(localY-y1)/(y2-y1);
+        }
+        const front=Math.sqrt(radius*radius-(x/faceWidth)**2);
+        const z=.025+.664*front+.010;
+        mouthPoints.set([x,y,z,x/faceWidth,localY,front],(i*2+edge)*6);
+      }
+    }
+    drawMovingMesh(head,mouthShape,mouthPoints,"#a95b74",.48);
+  }
+
   function face(root,a,time){
     const skin=skinColors[a.skin];
     const tilt=amount(m=>m.kind==="pet"?.19:m.kind==="dance"?.12*m.energy:m.kind==="talk"?.055*m.energy:0);
     const chew=mouthMotion(time);
-    const speaking=amount(m=>m.kind==="talk"?.45+.38*Math.abs(Math.sin(m.phase*3)):0);
+    const speaking=amount(m=>m.kind==="talk"?.09+.83*(.5-.5*Math.cos(m.phase*4.6)):0);
     const smile=amount(m=>["pet","wave","dance","talk","bubbles"].includes(m.kind)?.90:.09);
     const head=multiply(root,transform([0,2.69,.018],[1,1,1],-eyesAim[1]*.12+chew*.07,eyesAim[0]*.19,tilt));
     headWorld=[head[12],head[13]+.11,head[14]+.39];
     const width=[1,.92,1.01][a.face]*(1+(a.cheeks-50)*.0018)*(1+.115*(size-.27));
     const height=[1,1.078,.955][a.face];
     const chin=(a.chin-50)*.0034;
-    shape(head,a.face===2?jaw:sphere,[0,0,.025],[.844*width,.691*height,.664],skin,0,0,0,0,chin,1);
+    const faceWidth=.844*width, faceHeight=.691*height;
+    shape(head,a.face===2?jaw:sphere,[0,0,.025],[faceWidth,faceHeight,.664],skin,0,0,0,0,chin,1);
     for(const side of [-1,1]){
       ball(head,[side*.794*width,-.064,.028],[.105,.123,.071],skin,0,0,side*.09);
     }
@@ -770,12 +817,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     eyeDots(head,a,width,chew,smile,time);
     const nose=1+(a.nose-50)*.007;
     ball(head,[0,-.133,.675],[.065*nose,.046*nose,.045*nose],"#ed999a",0,0,0,.06);
-    const lipSize=1+(a.lipWidth-50)*.008;
-    const mouth=multiply(head,transform([0,-.253-chin*.13,.653],[lipSize,1,1]));
-    const open=.010+Math.min(.061,.067*chew+.045*speaking);
-    const rise=.010+.033*smile;
-    ball(mouth,[0,-.001,.014],[.052-.013*chew,open,.016],"#b6677b",0,0,0,.28);
-    line(mouth,[[-.047,rise,.006],[-.023,.003,.021],[.018,.002,.020],[.048,rise,.005]],.009,"#b6677b");
+    drawMouth(head,a,faceWidth,faceHeight,chin,chew,speaking,smile);
   }
 
   function shadeRoom(time) {
@@ -898,13 +940,14 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   }
 
   function mouthMotion(time){
-    const m=action;
-    if(!m?.food||m.progress>=1)return 0;
-    const cycle=feedingMotion(m);
-    const mode=foods[m.food].mode;
-    const chewing=easing((cycle.phase-.46)/.09)* (1-easing((cycle.phase-.81)/.13));
-    const pulse=reduced?.48:.38+.50*Math.abs(Math.sin(time*(mode==="slurp"?23:14)));
-    return m.weight*(mode==="sip"?cycle.lift*.43:Math.max(chewing*pulse,cycle.lift*.24));
+    return amount(m=>{
+      if(!m.food||m.progress>=1)return 0;
+      const cycle=feedingMotion(m);
+      const mode=foods[m.food].mode;
+      const chewing=easing((cycle.phase-.46)/.09)*(1-easing((cycle.phase-.81)/.13));
+      const pulse=reduced?.48:.38+.50*Math.abs(Math.sin(time*(mode==="slurp"?23:14)));
+      return mode==="sip"?cycle.lift*.43:Math.max(chewing*pulse,cycle.lift*.24);
+    });
   }
 
   function mealHand(side,m,idle){
@@ -970,10 +1013,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
         data.points.set([...p.map((v,i)=>v+r*(x[i]*dx+z[i]*dz*.85)),...n],offset);
       }
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER,data.mesh.vertices);
-    gl.bufferData(gl.ARRAY_BUFFER,data.points,gl.DYNAMIC_DRAW);
-    activeMesh=undefined;
-    paint(parent,data.mesh,skin,0,0,1);
+    drawMovingMesh(parent,data.mesh,data.points,skin,0,1);
   }
 
   function arm(root,side,skin,tint,time){
