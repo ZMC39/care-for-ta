@@ -205,6 +205,18 @@ button{touch-action:manipulation}
   .rooms{margin-top:5px}.life-toggle{margin:5px 0}.switcher{margin:6px 0}
   .name-field input{font-size:16px}
 }
+
+.locks{border:0;margin:0 0 12px;padding:0}
+.locks legend{font-size:.94rem;font-weight:720}
+.locks .fine-tune{margin-top:5px}
+.locks .shape-tools{flex-wrap:wrap;gap:4px}
+.pace{display:flex;gap:5px;align-items:center;font-size:.83rem;margin-top:7px}
+.pace span{margin-right:auto}
+.pace .quiet{font-size:.82rem;padding:3px 14px;min-height:30px;border-radius:18px}
+.pace .quiet[aria-pressed=true]{background:#e3e7fa;border-color:#a3acd3}
+.layout[data-screen=play] .stage[data-room=outdoors]{background:linear-gradient(#b2dbf7,#f9f4dc 64%,#c7e7b1)!important}
+.layout[data-screen=play] .stage[data-room=outdoors][data-evening=true]{background:linear-gradient(#526594,#a3a8ce 64%,#839d95)!important}
+@media(max-width:400px){.rooms .quiet{font-size:.8rem;padding-inline:1px}}
 </style>
 </head>
 <body>
@@ -254,6 +266,18 @@ button{touch-action:manipulation}
       <div class="shape-tools"><label><input id="lock-shape" type="checkbox">固定圆润度</label>
       <button id="reset-shape" type="button" class="quiet">恢复默认体形</button></div>
     </fieldset>
+    <fieldset class="locks">
+      <legend>耳前侧发</legend>
+      <div class="fine-tune">
+        <label>左侧长度<input type="range" min="0" max="100" id="leftLock"></label>
+        <label>右侧长度<input type="range" min="0" max="100" id="rightLock"></label>
+        <label>发束宽度<input type="range" min="0" max="100" id="lockWidth"></label>
+        <label>弯曲方向<input type="range" min="0" max="100" id="lockCurve"></label>
+      </div>
+      <div class="shape-tools"><label><input type="checkbox" id="match-locks">两侧同步</label>
+      <button id="no-locks" type="button" class="quiet">隐藏侧发</button>
+      <button id="default-locks" type="button" class="quiet">恢复默认</button></div>
+    </fieldset>
     <div id="customizer"></div>
     <fieldset class="mix-colors">
       <legend>自定义颜色</legend>
@@ -278,7 +302,13 @@ button{touch-action:manipulation}
     <div class="rooms">
       <button id="living" type="button" class="quiet">客厅</button>
       <button id="bedroom" type="button" class="quiet">卧室</button>
+      <button id="outdoors" type="button" class="quiet">花园</button>
       <button id="furniture" type="button" class="quiet">翻翻书</button>
+    </div>
+    <div class="pace" role="group" aria-label="动作风格">
+      <span>动作风格</span>
+      <button id="calm" type="button" class="quiet">文静</button>
+      <button id="lively" type="button" class="quiet">活泼</button>
     </div>
     <label class="life-toggle"><input type="checkbox" id="roam">让她自己走动、看书和打盹</label>
     <div class="switcher" aria-label="选择互动">
@@ -406,6 +436,18 @@ function ballBeat(elapsed){
   const beat=Math.max(0,elapsed)/980;
   const cycle=Math.floor(beat), phase=beat-cycle;
   return {cycle,phase,ready:phase>=.29&&phase<=.71};
+}
+
+// Keep the renderer, input timing and action rewards on the same clock.
+let paceOrigin=performance.now(), motionOrigin=paceOrigin, paceRate=1;
+function motionTime(now=performance.now()){
+  return motionOrigin+(now-paceOrigin)*paceRate;
+}
+function setPace(lively){
+  const now=performance.now();
+  motionOrigin=motionTime(now);
+  paceOrigin=now;
+  paceRate=lively?1:.78;
 }
 
 
@@ -836,7 +878,15 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     for(const side of [-1,1]){
       const y=a.hair===1?-.525:a.hair===2?-.28:-.37;
       ball(bob,[side*.692,y,-.085],[.235,a.hair===1?.375:.299,.464],base,0,side*.13,side*.10);
-      ball(bob,[side*.688,-.068,.375],[.161,.317,.240],light,0,side*.23,side*-.19);
+      const length=(side<0?a.leftLock:a.rightLock)??50;
+      if(length>0){
+        const radius=.071+((a.lockWidth??50)/100)*.18;
+        const half=.078+length*.00478;
+        const angle=side*((a.lockCurve??50)*.010-.69);
+        const offset=Math.sin(angle)*half;
+        ball(bob,[side*.748+offset,.249-Math.cos(angle)*half,.375],
+          [radius,half,.132+radius*.67],light,0,side*.23,angle);
+      }
       if(a.hair===1)ball(bob,[side*.816,-.34,-.221],[.207,.379,.229],light,.11,side*.30,side*.20);
     }
     for(const side of [-1,1]){
@@ -939,11 +989,11 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
 
   function face(root,a,time){
     const skin=a.colors?.skin??skinColors[a.skin];
-    const tilt=amount(m=>m.kind==="nap"?.14:m.kind==="pet"?.19:m.kind==="dance"?.12*m.energy:m.kind==="talk"?.055*m.energy:0);
+    const tilt=swing*amount(m=>m.kind==="nap"?.14:m.kind==="pet"?.19:m.kind==="dance"?.12*m.energy:m.kind==="talk"?.055*m.energy:0);
     const chew=mouthMotion(time);
     const speaking=amount(m=>m.kind==="talk"?.09+.83*(.5-.5*Math.cos(m.phase*4.6)):0);
     const smile=amount(m=>["pet","wave","dance","talk","bubbles"].includes(m.kind)?.90:.09);
-    const head=multiply(root,transform([0,2.69,.018],[1,1,1],-eyesAim[1]*.12+chew*.014,eyesAim[0]*.19,tilt));
+    const head=multiply(root,transform([0,2.69,.018],[1,1,1],-eyesAim[1]*.12*swing+chew*.014,eyesAim[0]*.19*swing,tilt));
     headWorld=[head[12],head[13]+.11,head[14]+.39];
     const width=[1,.92,1.01][a.face]*(1+(a.cheeks-50)*.0018)*(1+.115*(size-.27));
     const height=[1,1.078,.955][a.face];
@@ -984,7 +1034,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     ball(parent,[at[0]-.15*radius,at[1]+.13*radius,at[2]+.31*radius],[radius*.12,radius*.13,radius*.04],"#fff0b4");
   }
 
-  let bedroom=false, roomBlend=0;
+  let bedroom=false, outdoors=false, roomBlend=0, totalBlooms=0, swing=1;
   const bubbleHits=[];
   const pops=[];
   function furniture(isBed,weight){
@@ -1014,6 +1064,64 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
 
   let evening=false, bearStart=-10;
   const roomSpots={window:[-1.68,2.77,-1.58],bear:[1.83,.80,.59],pot:[-1.90,1.16,.43]};
+  function gardenScene(time){
+    const grass=evening?"#7d9d86":"#accf8a";
+    shape(identity,rock,[0,.251,0],[2.78,.067,1.94],grass);
+    for(const side of [-1,1]){
+      for(let i=0;i<4;i++){
+        const x=side*(.44+i*.54);
+        const y=.66+.11*Math.sin(i*2);
+        ball(identity,[x,y,-1.31],[.49,.50,.46],i%2?"#8cb799":"#80ac8d");
+      }
+    }
+    const tree=transform([1.69,.27,-1.07]);
+    bar(tree,[0,0,0],[0,1.83,0],.127,"#ad8565",folds);
+    for(const [x,y,r] of [[-.33,1.63,.57],[.32,1.74,.58],[0,2.16,.62]]){
+      ball(tree,[x,y,0],[r,r*.94,r],evening?"#65978a":"#8ab978");
+    }
+    for(const [x,y] of [[-.43,1.65],[.28,1.86],[.05,2.18]]){
+      ball(tree,[x,y,.57],[.098,.106,.086],"#ec9a87");
+      ball(tree,[x+.035,y+.108,.57],[.066,.036,.022],"#547c59",0,0,.45);
+    }
+    const sky=transform(roomSpots.window);
+    ball(sky,[0,0,0],[.326,.326,.15],evening?"#fff2d4":"#ffdf87",0,0,0,.6);
+    if(evening){
+      ball(sky,[.115,.084,.063],[.261,.261,.161],"#939fc9",0,0,0,.65);
+      for(let i=0;i<7;i++)star(sky,[-.65+i*.22,.49+Math.sin(i*4)*.17,0],.043);
+    }else{
+      for(let i=0;i<9;i++){
+        const angle=i*tau/9;
+        ball(sky,[Math.sin(angle)*.447,Math.cos(angle)*.447,0],[.034,.074,.033],"#ffe695",0,0,-angle,.57);
+      }
+    }
+    for(let i=0;i<9;i++){
+      const x=-2+i*.49;
+      shape(identity,box,[x,.636,-.85],[.109,.39,.057],"#ffe9c7");
+      ball(identity,[x,1.023,-.85],[.11,.105,.059],"#ffe9c7");
+    }
+    for(const y of [.56,.82])shape(identity,box,[0,y,-.91],[2.20,.051,.059],"#efd3ae");
+    for(let i=0;i<12;i++){
+      const side=i%2?1:-1;
+      const x=side*(.94+.218*(i%6)+.17*Math.floor(i/6));
+      const z=i<6?.99:-.05;
+      const h=.50+.18*Math.sin(i*1.91)**2;
+      const drift=reduced?0:.026*Math.sin(time*1.19+i);
+      bar(identity,[x,.30,z],[x+drift,h,z],.019,"#62865c");
+      ball(identity,[x+.056,h-.10,z],[.095,.041,.038],"#7ca764",0,0,.6);
+      if(i<totalBlooms)blossom(identity,[x+drift,h,z],flowerColors[i%3],1.12);
+      else ball(identity,[x+drift,h,z],[.051,.069,.046],"#a7c477");
+    }
+    const flight=amount(m=>m.kind==="stroll"?1:0);
+    const path=reduced?0:time;
+    const butterfly=transform([1.39+.39*Math.cos(path*.98)-flight*.86,1.83+.29*Math.sin(path*1.4),.76]);
+    for(const side of [-1,1]){
+      const flap=reduced?.3:.49+.28*Math.cos(path*9);
+      ball(butterfly,[side*.106,.054,0],[.111,.123,.027],"#ffc096",0,side*flap,-side*.43);
+      ball(butterfly,[side*.073,-.051,0],[.065,.073,.025],"#ffdf93",0,side*flap);
+    }
+    ball(butterfly,[0,0,.017],[.023,.083,.024],"#96674b");
+  }
+
   function shadeRoom(time) {
     const cream="#fff1d3", floor="#f8dfb6", timber="#d9a585";
     shape(identity,rock,[0,.035,0],[2.77,.17,1.93],"#8ca6ce");
@@ -1033,6 +1141,8 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       const offset=sparkle==="bear"?.69:sparkle==="pot"?.84:.13;
       star(identity,[x,y+offset,z+(sparkle==="window"?.35:.25)],.225);
     }
+    if(outdoors)gardenScene(time);
+    else{
     furniture(true,roomBlend);
     furniture(false,1-roomBlend);
     const window=multiply(identity,transform(roomSpots.window,[.68,.68,.68]));
@@ -1052,6 +1162,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     }
     }
     shape(window,box,[0,-.985,.19],[1.21,.073,.19],cream);
+    }
     const table=multiply(identity,transform([-1.90,.28,.43]));
     shape(table,rock,[0,.46,0],[.49,.09,.42],cream);
     for(const x of [-.27,.27])for(const z of [-.19,.19]){
@@ -1180,6 +1291,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   function activityHand(side,m,idle){
     if(m.kind==="read")return [side*.288,1.418,.625];
     if(m.kind==="nap")return [side*.18,1.61,.498];
+    if(m.kind==="stroll"&&side===1)return [.69,1.47+.11*m.energy,.56];
     if(m.kind==="walk")return [side*.64,1.20,.23+side*.19*m.energy];
     if(m.kind==="rope")return [side*.72,1.37+.105*m.energy,.27+.086*m.energy];
     if(m.kind==="dance")return [side*(.67+.16*Math.sin(m.phase+side*.8)),1.68+.25*Math.sin(m.phase+side*1.4),.55];
@@ -1389,6 +1501,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   function amount(fn){return poses.reduce((sum,m)=>sum+fn(m)*m.weight,0);}
 
   function update(time,delta){
+    swing+=((paceRate<1?.48:1)-swing)*(1-Math.exp(-delta*6));
     for(const m of poses){
       m.progress=clamp((time-m.start)/m.duration,0,1);
       m.phase=(time-m.start)*tau*(m.kind==="rope"?1.48:1.11);
@@ -1411,16 +1524,17 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
 
   function character(time,delta){
     const a=getAppearance(), skin=a.colors?.skin??skinColors[a.skin], [fabric,trim]=a.colors?.outfit?[a.colors.outfit,"#fff6ed"]:outfits[a.outfit];
-    const sway=reduced?0:.025*Math.sin(time*1.65);
-    const bounce=reduced?0:amount(m=>m.kind==="rope"?Math.max(0,-m.energy)**1.5*.224:m.kind==="dance"?Math.abs(m.energy)*.075:0);
-    const lean=reduced?0:amount(m=>m.kind==="dance"?m.energy*.14:m.kind==="pet"?.07:m.kind==="water"?-.16:0);
+    const sway=reduced?0:swing*.025*Math.sin(time*1.65);
+    const bounce=reduced?0:(.5+.5*swing)*amount(m=>m.kind==="rope"?Math.max(0,-m.energy)**1.5*.224:m.kind==="dance"?Math.abs(m.energy)*.075:0);
+    const lean=reduced?0:swing*amount(m=>m.kind==="dance"?m.energy*.14:m.kind==="pet"?.07:m.kind==="water"?-.16:0);
     const legOffset=((a.legs??50)-50)*.0028;
     const height=.93+((a.stature??50)-50)*.00155;
     const walk=amount(m=>m.kind==="walk"?Math.sin(Math.PI*m.progress):0);
-    const stride=amount(m=>m.kind==="walk"?Math.sin(3*tau*m.progress):0);
+    const stroll=amount(m=>m.kind==="stroll"?Math.sin(tau*m.progress)*.67:0);
+    const stride=amount(m=>m.kind==="walk"?Math.sin(3*tau*m.progress):m.kind==="stroll"?.65*Math.sin(7*tau*m.progress):0);
     const rest=amount(m=>["nap","read"].includes(m.kind)?1:0);
     const seated=easing((rest-.22)/.78);
-    const feet=transform([lean+walk*(bedroom?.79:-.79)+rest*.92,.305+bounce+.067*Math.abs(stride)-seated*(.15+legOffset*height),.051-.64*rest],[1,height,1],0,reduced?0:amount(m=>m.kind==="dance"?.22*m.energy:m.kind==="water"?-.20:0),sway+lean*.45);
+    const feet=transform([lean+stroll+walk*(bedroom?.79:-.79)+rest*.92,.305+bounce+.067*swing*Math.abs(stride)-seated*(.15+legOffset*height),.051-.64*rest],[1,height,1],0,reduced?0:amount(m=>m.kind==="dance"?.22*swing*m.energy:m.kind==="water"?-.20:0),sway+lean*.45);
     const root=multiply(feet,transform([0,legOffset,0], [1,1,1],rest*.044));
     footWorld=[feet[12],feet[13],feet[14]];
     const legs=multiply(feet,transform([0,0,0],[1+.43*(size-.27),1,1+.31*(size-.27)]));
@@ -1457,7 +1571,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   gl.enableVertexAttribArray(normal);
   gl.clearColor(0,0,0,0);
   function frame(now){
-    const time=now/1000, delta=clamp((time-previous)||1/60,0,.050);
+    const time=motionTime(now)/1000, delta=clamp((time-previous)||1/60,0,.050);
     previous=time;
     const dpr=Math.min(1.7,devicePixelRatio||1);
     const w=Math.max(1,Math.round(canvas.clientWidth*dpr)), h=Math.max(1,Math.round(canvas.clientHeight*dpr));
@@ -1495,7 +1609,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     return [(m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w,(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w];
   }
   function release(){
-    const time=performance.now()/1000;
+    const time=motionTime()/1000;
     for(const m of poses)if(!m.release)m.release={time,weight:m.weight};
     action=null;
   }
@@ -1515,21 +1629,24 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     },
     play(kind,duration,food){
       release();
-      action={kind,duration,food,start:performance.now()/1000,progress:0,weight:0,energy:0,phase:0};
+      action={kind,duration,food,start:motionTime()/1000,progress:0,weight:0,energy:0,phase:0};
       if(kind==="bubbles")action.bursts=new Set();
       poses.push(action);
     },
     stop:release,
     figure(value){sizeGoal=clamp(value,0,1);if(scene==="create")size=sizeGoal;},
-    garden(step,blooms){soilGoal=clamp(step,0,4);flowers=blooms;},
+    garden(step,blooms,count=blooms){soilGoal=clamp(step,0,4);flowers=blooms;totalBlooms=count;},
     look(x,y){pointer=[clamp(x,-1,1),clamp(y,-1,1)];},
     rotate(delta){yawGoal=scene==="play"?clamp(yawGoal+delta,-.60,.60):yawGoal+delta;},
     center(){yawGoal=scene==="play"?0:Math.round(yaw/tau)*tau;},
     highlight(id){sparkle=id;},
-    room(value){bedroom=value;},
+    room(value){
+      bedroom=value==="bedroom"||value===true;
+      outdoors=value==="outdoors";
+    },
     onFurniture(x,y){
       if(!viewProjection||this.touchesBody(x,y))return false;
-      const [cx,cy]=project([1.31,1.07,-.91]);
+      const [cx,cy]=project(outdoors?[1.66,2.16,-1.07]:[1.31,1.07,-.91]);
       return ((x-cx)*canvas.width/canvas.height/.31)**2+((y-cy)/.19)**2<1;
     },
     pop(x,y){
@@ -1537,11 +1654,11 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       const hit=bubbleHits.find(b=>!action.bursts.has(b.serial)&&Math.hypot((x-b.cx)*canvas.width/canvas.height,y-b.cy)<b.radius);
       if(!hit)return false;
       action.bursts.add(hit.serial);
-      pops.push({point:hit.point,at:performance.now()/1000});
+      pops.push({point:hit.point,at:motionTime()/1000});
       return true;
     },
     setEvening(value){evening=value;},
-    bounceBear(){bearStart=performance.now()/1000;},
+    bounceBear(){bearStart=motionTime()/1000;},
     spotAt(x,y){
       if(scene!=="play"||!viewProjection||contextLost)return null;
       for(const [id,point] of Object.entries(roomSpots)){
@@ -1583,6 +1700,7 @@ const groups = [
   { key:"iris", label:"眼睛颜色", values:["玫瑰","灰蓝","松绿","丁香紫"], colors:["#a85175","#555f93","#506f65","#745581"] },
   { key:"hat", label:"帽子", values:["蜜桃帽","青柠帽","丁香帽","不戴帽"] }
 ];
+const lockKeys=["leftLock","rightLock","lockWidth","lockCurve"];
 const bodyKeys=["stature","legs","shoulders"];
 const sliders = ["cheeks","spacing","eyeSize","chin","nose","lipWidth"];
 const storageKey = "care-for-ta-dollhouse-v1";
@@ -1617,7 +1735,7 @@ function readSave(){
   if(!current&&source&&Number.isInteger(source.appearance?.outfit)){
     appearance.outfit=([1,0,2,3][source.appearance.outfit]??0);
   }
-  for(const key of [...sliders,...bodyKeys]){
+  for(const key of [...sliders,...bodyKeys,...lockKeys]){
     const value=source?.appearance?.[key];
     appearance[key]=Number.isFinite(value)?clamp(value,0,100):50;
   }
@@ -1626,7 +1744,9 @@ function readSave(){
   appearance.pin=(pin==="star"&&best===4)||(["1","2","3"].includes(pin)&&Number(pin)<=current?.garden?.blooms)?pin:"";
   return {
     best,
-    bedroom:current?.bedroom===true,
+    room:["outdoors","living","bedroom"].includes(current?.room)?current.room:current?.bedroom?"bedroom":"living",
+    lively:current?.lively===true,
+    matching:current?.matching!==false,
     roam:current?.roam!==false,
     bubbleBest:Number.isSafeInteger(current?.bubbleBest)?current.bubbleBest:0,
     locked:current?.locked===true,
@@ -1645,6 +1765,7 @@ function readSave(){
   };
 }
 const save=readSave();
+setPace(save.lively);
 
 let world;
 let screen="create";
@@ -1682,7 +1803,7 @@ function offerAside(id){
   offerChoices(question,answers.map(([words,response])=>[words,()=>{
     if(!running)start("talk");
     showNotice(response);
-    nextChat=performance.now()+52000;
+    nextChat=motionTime()+52000;
   }]));
 }
 function offerChoices(question,answers){
@@ -1737,7 +1858,7 @@ function refreshRun(){
     el("scene-status").textContent="戳破 "+running.popped+" 个";
     el("bubble-score").textContent="点空中的泡泡 · 最好成绩 "+save.bubbleBest;
     el("scene-hint").textContent="点泡泡戳破它";
-  }else if(screen==="play"&&!hunt)el("scene-hint").textContent="点窗户、小熊或花盆";
+  }else if(screen==="play"&&!hunt)el("scene-hint").textContent=sceneHint();
   el("stop").hidden=!running;
 }
 function editChoices(){
@@ -1800,14 +1921,14 @@ function scene(next){
   el("room").hidden=next!=="play";
   el("edit").hidden=next!=="play";
   el("enter").textContent=save.entered?"保存外貌，回小屋":"回小屋";
-  el("scene-hint").textContent=next==="play"?"点窗户、小熊或花盆":"拖动看看不同角度";
+  el("scene-hint").textContent=next==="play"?sceneHint():"拖动看看不同角度";
   canvas.tabIndex=0;
   if(next==="play"){
     canvas.setAttribute("role","button");
     save.entered=true;
-    nextAuto=performance.now()+16000;
-    nextLife=performance.now()+23500;
-    nextChat=performance.now()+34000;
+    nextAuto=motionTime()+16000;
+    nextLife=motionTime()+23500;
+    nextChat=motionTime()+34000;
   }else canvas.removeAttribute("role");
   el("feedback").hidden=true;
   world?.screen(next);
@@ -1855,7 +1976,7 @@ function showGarden(){
   el("plant").hidden=step!==4;
   el("bloom-count").hidden=blooms===0;
   el("bloom-count").textContent="一起种开了 "+blooms+" 盆花";
-  world?.garden?.(step,Math.max(0,blooms-(step===4?1:0)));
+  world?.garden?.(step,Math.max(0,blooms-(step===4?1:0)),blooms);
 }
 function chatLine(speaker,text){
   const p=document.createElement("p");
@@ -1911,7 +2032,7 @@ function openChat(id,invited=false){
       chatLine("you",words);
       say(answer);
       chatChoices([]);
-      nextChat=performance.now()+88000;
+      nextChat=motionTime()+88000;
     }]));
   }]));
   if(invited&&tab!=="chat"){
@@ -1920,7 +2041,7 @@ function openChat(id,invited=false){
   }
 }
 function initiateChat(){
-  if(chatIsNew||(chat&&chat.step<2)){nextChat=performance.now()+12500;return;}
+  if(chatIsNew||(chat&&chat.step<2)){nextChat=motionTime()+12500;return;}
   if(chatInitiated){nextChat=Infinity;return;}
   chatInitiated=true;
   const possible=save.mood==="tired"?["rest","little","plant"]:save.garden.step>0?["plant","little","snack"]:["little","snack","today"];
@@ -1941,7 +2062,7 @@ function refreshCatch(now){
 }
 function attemptCatch(){
   if(running?.kind!=="ball")return;
-  const beat=ballBeat(performance.now()-running.start);
+  const beat=ballBeat(motionTime()-running.start);
   if(beat.cycle===running.lastCatch)return;
   if(!beat.ready){
     el("catch-status").textContent="等球到空中再按。";
@@ -1987,7 +2108,7 @@ function start(kind,{automatic=false}={}){
   const food=foods[kind]?kind:null;
   const item=moveItem(kind);
   if(!item)return;
-  const now=performance.now();
+  const now=motionTime();
   applyTill(now);
   el("feedback").hidden=true;
   closeAside();
@@ -2007,17 +2128,17 @@ function start(kind,{automatic=false}={}){
 }
 function stop(show=true){
   if(!running)return;
-  applyTill(performance.now());
+  applyTill(motionTime());
   running=null;
   world?.stop();
-  nextAuto=performance.now()+19000;
+  nextAuto=motionTime()+19000;
   refreshRun();
   persist();
   if(show)showNotice("好呀，歇一会儿。",true);
 }
 function update(){
   if(screen!=="play"||document.hidden)return;
-  const now=performance.now();
+  const now=motionTime();
   if(hunt){updateHunt(now);return;}
   refreshCatch(now);
   if(running && applyTill(now)){
@@ -2039,8 +2160,8 @@ function update(){
   if(!el("aside").hidden||addressDialog.open||tab==="chat"||running)return;
   if(!running&&now>=nextChat) initiateChat();
   if(!running&&save.roam&&now>=nextLife&&(!save.auto||now<nextAuto)){
-    if(lifeStep++%2===0)start(save.bedroom?"nap":"read",{automatic:true});
-    else changeRoom(!save.bedroom);
+    if(lifeStep++%2===0)start(roomActivity(),{automatic:true});
+    else changeRoom({living:"outdoors",outdoors:"bedroom",bedroom:"living"}[save.room]);
   }
   if(!running&&save.auto&&now>=nextAuto){
     const kind=["stretch","dance","rope"][autoStep++%3];
@@ -2197,39 +2318,87 @@ el("stop").addEventListener("click",()=>stop());
 el("auto").checked=save.auto;
 el("auto").addEventListener("change",ev=>{
   save.auto=ev.target.checked;
-  nextAuto=performance.now()+11000;
-  nextLife=performance.now()+24000;
+  nextAuto=motionTime()+11000;
+  nextLife=motionTime()+24000;
   persist();
 });
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&running)stop(false);if(!document.hidden&&hunt)demonstrate(performance.now());});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&running)stop(false);if(!document.hidden&&hunt)demonstrate(motionTime());});
 
 const homeMoves={
   walk:{name:"走动中",duration:2.6,reply:"到啦。"},
   read:{name:"翻书",duration:10,reply:"这页的小猫跟我刚才画的好像。"},
+  stroll:{name:"赏花",duration:9,reply:"你看，刚才那只蝴蝶差点停在我手上。"},
   nap:{name:"打盹",duration:13,reply:"唔……我刚刚是不是睡着了一小会儿？"}
 };
-function refreshHome(){
-  stage.dataset.room=save.bedroom?"bedroom":"living";
-  el("living").setAttribute("aria-pressed",String(!save.bedroom));
-  el("bedroom").setAttribute("aria-pressed",String(save.bedroom));
-  el("furniture").textContent=save.bedroom?"打个盹":"翻翻书";
-  world?.room?.(save.bedroom);
+function roomActivity(){
+  return {living:"read",bedroom:"nap",outdoors:"stroll"}[save.room];
 }
-function changeRoom(bedroom){
-  if(save.bedroom===bedroom)return;
+function sceneHint(){
+  return save.room==="outdoors"?"点日月、花盆或小熊":"点窗户、小熊或花盆";
+}
+function refreshHome(){
+  stage.dataset.room=save.room;
+  for(const name of ["living","bedroom","outdoors"]){
+    el(name).setAttribute("aria-pressed",String(name===save.room));
+  }
+  el("furniture").textContent={living:"翻翻书",bedroom:"打个盹",outdoors:"去赏花"}[save.room];
+  world?.room?.(save.room);
+  updateSky();
+}
+function changeRoom(name){
+  if(save.room===name)return;
   if(running?.kind==="walk")stop(false);
-  save.bedroom=bedroom;
+  save.room=name;
   refreshHome();
   start("walk");
   persist();
 }
-el("living").addEventListener("click",()=>changeRoom(false));
-el("bedroom").addEventListener("click",()=>changeRoom(true));
-el("furniture").addEventListener("click",()=>start(save.bedroom?"nap":"read"));
+for(const name of ["living","bedroom","outdoors"]){
+  el(name).addEventListener("click",()=>changeRoom(name));
+}
+el("furniture").addEventListener("click",()=>start(roomActivity()));
+function choosePace(lively){
+  save.lively=lively;
+  setPace(lively);
+  el("calm").setAttribute("aria-pressed",String(!lively));
+  el("lively").setAttribute("aria-pressed",String(lively));
+}
+choosePace(save.lively);
+el("calm").addEventListener("click",()=>{choosePace(false);persist();});
+el("lively").addEventListener("click",()=>{choosePace(true);persist();});
+function syncLocks(){
+  for(const key of lockKeys)el(key).value=save.appearance[key];
+  el("match-locks").checked=save.matching;
+}
+for(const key of lockKeys)el(key).addEventListener("input",ev=>{
+  save.appearance[key]=Number(ev.target.value);
+  if(save.matching&&(key==="leftLock"||key==="rightLock")){
+    save.appearance.leftLock=save.appearance.rightLock=save.appearance[key];
+  }
+  syncLocks();
+  persist();
+});
+el("match-locks").addEventListener("change",ev=>{
+  save.matching=ev.target.checked;
+  if(save.matching)save.appearance.rightLock=save.appearance.leftLock;
+  syncLocks();
+  persist();
+});
+el("no-locks").addEventListener("click",()=>{
+  save.appearance.leftLock=save.appearance.rightLock=0;
+  syncLocks();
+  persist();
+});
+el("default-locks").addEventListener("click",()=>{
+  for(const key of lockKeys)save.appearance[key]=50;
+  syncLocks();
+  persist();
+});
+syncLocks();
 el("roam").checked=save.roam;
 el("roam").addEventListener("change",ev=>{
   save.roam=ev.target.checked;
-  nextLife=performance.now()+16000;
+  nextLife=motionTime()+16000;
   if(!save.roam&&homeMoves[running?.kind])stop(false);
   persist();
 });
@@ -2237,7 +2406,7 @@ refreshHome();
 function updateSky(){
   stage.dataset.evening=String(save.evening);
   world?.setEvening?.(save.evening);
-  el("window-action").textContent=save.evening?"看看晴天":"窗边看星星";
+  el("window-action").textContent=save.evening?"看看晴天":save.room==="outdoors"?"花园看星星":"窗边看星星";
 }
 function interactWith(id){
   if(hunt){pickSpot(id);return;}
@@ -2302,7 +2471,7 @@ canvas.addEventListener("pointerup",ev=>{
     if(hunt)pickSpot(spot);
     else if(world.touchesBody(...point))start("wave");
     else if(spot)interactWith(spot);
-    else if(world.onFurniture(...point))start(save.bedroom?"nap":"read");
+    else if(world.onFurniture(...point))start(roomActivity());
   }
   cameraGesture=null;
   canvas.classList.remove("dragging");
@@ -2379,9 +2548,9 @@ function finishHunt(message){
   el("spark-repeat").hidden=true;
   el("spark-keys").hidden=true;
   el("spark-note").textContent=message;
-  el("scene-hint").textContent="点窗户、小熊或花盆";
-  nextAuto=performance.now()+19000;
-  nextChat=performance.now()+35000;
+  el("scene-hint").textContent=sceneHint();
+  nextAuto=motionTime()+19000;
+  nextChat=motionTime()+35000;
 }
 function demonstrate(now){
   hunt.showing=true;
@@ -2422,12 +2591,12 @@ function updateHunt(now){
 function pickSpot(id){
   if(hunt.showing||!spots[id])return;
   if(id!==hunt.path[hunt.index]){
-    demonstrate(performance.now());
+    demonstrate(motionTime());
     el("spark-note").textContent="差一点点，再看一遍这一轮吧。";
     return;
   }
   lightSpot(id);
-  hunt.fadeAt=performance.now()+310;
+  hunt.fadeAt=motionTime()+310;
   hunt.index++;
   el("spark-note").textContent="找到了 "+hunt.index+" / "+hunt.path.length;
   if(hunt.index<hunt.path.length)return;
@@ -2439,7 +2608,7 @@ function pickSpot(id){
     start("wave");
   }else{
     extendPath();
-    demonstrate(performance.now()+450);
+    demonstrate(motionTime()+450);
   }
   persist();
   refreshPins();
@@ -2465,9 +2634,9 @@ function setupHunt(){
     extendPath();
     el("spark-start").textContent="结束游戏";
     el("spark-keys").hidden=false;
-    demonstrate(performance.now());
+    demonstrate(motionTime());
   });
-  el("spark-repeat").addEventListener("click",()=>{if(hunt)demonstrate(performance.now());});
+  el("spark-repeat").addEventListener("click",()=>{if(hunt)demonstrate(motionTime());});
 }
 
 setupHunt();
