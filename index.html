@@ -145,6 +145,23 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
 .catch-line button{white-space:nowrap}
 @media(max-width:360px){.switcher button{font-size:.87rem}.activity{padding:0 6px;gap:5px}}
 .chat-log p .chat-copy{font-weight:inherit;font-size:inherit;color:inherit}
+
+.stage{transition:background-color .5s}
+.layout[data-screen=play] .stage[data-evening=true]{background:radial-gradient(ellipse at 44% 38%,#dbd8f1,#aaa9d7 60%,#777caf)}
+.aside{position:absolute;bottom:58px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;padding:9px 12px;background:#fffdf8f5;border-radius:16px;text-align:center;box-shadow:0 4px 16px #31355222;font-size:.92rem}
+#quick-answers,#room-objects{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:7px}
+#quick-answers button{min-height:34px;border-radius:18px;color:#574672;background:#f0ebfa;border:1px solid #dfd7f0;padding:6px 12px;font-size:.87rem}
+#room-objects{justify-content:flex-start;margin-top:12px}
+#room-objects .quiet{font-size:.81rem;background:#f1f3fa;border-color:#dbe1ef;padding:6px 9px}
+.mix-colors{border:0;padding:0;margin:14px 0 0}
+.mix-colors legend{font-weight:700;font-size:.89rem}
+#color-inputs{display:flex;gap:8px;justify-content:space-between;margin:7px 0}
+#color-inputs label{display:grid;justify-items:center;gap:2px;font-size:.79rem}
+#color-inputs input{width:42px;height:34px;border:0;border-radius:9px;padding:2px;background:#ebe9f2;cursor:pointer}
+#color-inputs input::-webkit-color-swatch{border:0;border-radius:6px}
+#color-inputs input::-webkit-color-swatch-wrapper{padding:2px}
+#reset-colors{min-height:30px;font-size:.78rem;padding:3px 8px}
+@media(max-width:480px){.aside{bottom:50px;font-size:.84rem}.scene-bottom>span{max-width:53%}}
 </style>
 </head>
 <body>
@@ -160,6 +177,10 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
   <section id="stage" class="stage" aria-label="娃娃的 3D 小屋">
     <canvas id="world" aria-label="拖动转动视角，点击角色打招呼"></canvas>
     <div class="scene-top"><span id="scene-name" class="scene-name">小满</span><span id="scene-status" class="scene-status" hidden></span></div>
+    <div id="aside" class="aside" hidden>
+      <span id="aside-text" role="status"></span>
+      <div id="quick-answers"></div>
+    </div>
     <p id="feedback" class="feedback" role="status" hidden></p>
     <p id="graphics-status" class="graphics-status" role="status" hidden></p>
     <div class="scene-bottom">
@@ -180,6 +201,11 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
       <button id="enter" class="primary" type="button">回小屋</button>
     </div>
     <div id="customizer"></div>
+    <fieldset class="mix-colors">
+      <legend>自定义颜色</legend>
+      <div id="color-inputs"></div>
+      <button id="reset-colors" class="quiet" type="button">恢复预设配色</button>
+    </fieldset>
     <div class="fine-tune">
       <label for="cheeks">脸颊宽度<input id="cheeks" type="range" min="0" max="100" value="50"></label>
       <label for="spacing">眼距<input id="spacing" type="range" min="0" max="100" value="50"></label>
@@ -232,6 +258,11 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
       <meter id="figure" min="0" max="1" value=".27">体型</meter>
       <div class="meter-labels"><span>纤细</span><span>圆润</span></div>
     </div>
+    <div id="room-objects" aria-label="场景互动">
+      <button class="quiet" id="window-action" type="button">窗边看星星</button>
+      <button class="quiet" id="bear-action" type="button">逗逗小熊</button>
+      <button class="quiet" id="pot-action" type="button">照料花盆</button>
+    </div>
     <div id="game-actions" class="game-actions">
       <button id="pet" class="quiet" type="button">♡ 摸摸头</button>
       <button id="wave" class="quiet" type="button">☼ 招招手</button>
@@ -255,24 +286,24 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
 "use strict";
 
 const foods = {
-  berry:   { name:"草莓", icon:"🍓", mode:"bite", portions:2, duration:3.9, gain:.028, color:"#e95f75", reply:"唔，这颗尖尖最甜。" },
-  apple:   { name:"苹果", icon:"🍎", mode:"bite", portions:3, duration:4.7, gain:.043, color:"#ed6573", reply:"咔嚓。这口好脆！" },
-  pizza:   { name:"披萨", icon:"🍕", mode:"slice", portions:2, duration:5.1, gain:.068, color:"#f0ab60", reply:"等一下……芝士扯好长。" },
-  fries:   { name:"薯条", icon:"🍟", mode:"pinch", portions:3, duration:5.5, gain:.060, color:"#f7c963", reply:"这根最脆。盒子里还剩一根给你。" },
-  burger:  { name:"汉堡", icon:"🍔", mode:"double", portions:3, duration:5.8, gain:.078, color:"#d99556", reply:"要两只手才拿得住。咬到了！" },
-  pudding: { name:"焦糖布丁", icon:"🍮", mode:"spoon", portions:3, duration:5.5, gain:.052, color:"#f4bd75", reply:"勺子敲一下，它还会晃诶。" },
-  milk:    { name:"牛奶", icon:"🥛", mode:"sip", portions:2, duration:4.4, gain:.040, color:"#fcf2e4", reply:"喝完了。这里还有奶泡吗？" },
-  noodles: { name:"小碗面", icon:"🍜", mode:"slurp", portions:3, duration:5.8, gain:.064, color:"#f1cc7e", reply:"呼，最后一口有点烫。" }
+  berry:   { name:"草莓", icon:"🍓", mode:"bite", portions:2, duration:9.3, gain:.028, color:"#e95f75", reply:"唔，这颗尖尖最甜。" },
+  apple:   { name:"苹果", icon:"🍎", mode:"bite", portions:3, duration:8.1, gain:.043, color:"#ed6573", reply:"咔嚓。这口好脆！" },
+  pizza:   { name:"披萨", icon:"🍕", mode:"slice", portions:2, duration:6.4, gain:.068, color:"#f0ab60", reply:"等一下……芝士扯好长。" },
+  fries:   { name:"薯条", icon:"🍟", mode:"pinch", portions:3, duration:8.4, gain:.060, color:"#f7c963", reply:"这根最脆。盒子里还剩一根给你。" },
+  burger:  { name:"汉堡", icon:"🍔", mode:"double", portions:3, duration:9.3, gain:.078, color:"#d99556", reply:"要两只手才拿得住。咬到了！" },
+  pudding: { name:"焦糖布丁", icon:"🍮", mode:"spoon", portions:3, duration:8.4, gain:.052, color:"#f4bd75", reply:"勺子敲一下，它还会晃诶。" },
+  milk:    { name:"牛奶", icon:"🥛", mode:"sip", portions:2, duration:6.1, gain:.040, color:"#fcf2e4", reply:"喝完了。这里还有奶泡吗？" },
+  noodles: { name:"小碗面", icon:"🍜", mode:"slurp", portions:3, duration:9.3, gain:.064, color:"#f1cc7e", reply:"呼，最后一口有点烫。" }
 };
 
 const exercises = {
   rope: { name:"跳绳", icon:"↻", duration:15, change:.078, reply:"绳子放这儿啦，我缓口气。" },
   dance: { name:"跳小舞", icon:"♪", duration:12, change:.046, reply:"这段舞我刚编的。你没笑吧？" },
-  stretch: { name:"伸伸懒腰", icon:"✧", duration:9, change:.025, reply:"舒展开了。刚才坐得有点久。" }
+  stretch: { name:"伸伸懒腰", icon:"✧", duration:9, change:.025, reply:"哎呀，伸个腰怎么还打起哈欠了。" }
 };
 
 const affection = {
-  pet: { name:"摸摸头", icon:"♡", duration:2.6, reply:"嘿嘿，发夹别给我弄掉了。" },
+  pet: { name:"摸摸头", icon:"♡", duration:2.6, reply:"嗯……再摸两下嘛。" },
   wave: { name:"和她招手", icon:"☼", duration:2.5, reply:"我在这儿呢。" }
 };
 
@@ -307,76 +338,84 @@ function ballBeat(elapsed){
 
 "use strict";
 
-const smallTalk = {
-  today: {
-    name:"聊聊今天", prompt:"你今天过得怎么样？",
-    replies:[
-      ["还挺顺的。","顺顺当当的一天也挺难得。有什么事想留到明天吗？",[
-        ["想再散个步。","好呀。回来的时候给我讲讲路上看见了什么。"],
-        ["今天就到这里啦。","那就到这里。我们把窗帘拉上一点。"]
-      ],"good"],
-      ["有点累。","来，先坐一会儿。要我说点小事，还是陪你安静坐着？",[
-        ["说点小事吧。","我今天发现，同一颗球落在毯子上和木地板上，声音完全不一样。"],
-        ["陪我坐会儿。","好。我在这儿。"]
-      ],"tired"],
-      ["普普通通。","我刚刚坐着看窗户。太阳挪了一大格，其实我一点也没注意到。",[
-        ["明天再一起看看。","说定了。我选靠窗的位置。"],
-        ["我也喜欢发呆。","嘿嘿。原来你也会坐着什么都不干。"]
-      ],""]
-    ]
-  },
-  little: {
-    name:"说件小事", prompt:"如果下雨了，你想在窗边做什么？",
-    replies:[
-      ["拿杯热饮听雨。","我想要可以双手捧住的小杯子。你要喝什么？",[
-        ["热牛奶。","那我们吹一吹再喝。上次我就喝太急了。"],
-        ["来一壶茶。","我要坐你对面。茶香飘过去，我就闻得到。"]
-      ]],
-      ["把毯子裹起来。","那我给你找个夹子，免得毯子老从肩膀上滑下去。",[
-        ["分你半边。","好耶。那我只占一个角。"],
-        ["你去挑个抱枕。","我选圆圆的那个。抱住就不想放了。"]
-      ]]
-    ]
-  },
-  plant: {
-    name:"看看花盆", prompt:"我老想凑过去看看花盆。你说它听得到我们讲话吗？",
-    replies:[
-      ["可以和它打招呼。","早上好，小花盆。你觉得我们该叫它什么？",[
-        ["叫小团。","好，小团。你慢慢长，位置一直给你留着。"],
-        ["等长大再取吧。","也行。等它开花，名字没准儿自己就冒出来了。"]
-      ]],
-      ["让它晒晒太阳吧。","我去把它往窗边挪一点。你看，这儿的光刚好。",[
-        ["就放这儿吧。","好。我们明天再来看它。"],
-        ["我也想晒太阳。","来，窗边还有个位置。"]
-      ]]
-    ]
-  },
-  snack: {
-    name:"聊聊零食", prompt:"我想留一份零食在桌上。你会挑什么？",
-    replies:[
-      ["留一块披萨。","那得找个大一点的盘子。边边脆的那块给谁？",[
-        ["给你呀。","谢谢！我把芝士多的那半块推给你。"],
-        ["一人一半。","好。我去拿两个小碟子。"]
-      ]],
-      ["来一盒薯条。","我刚数到有一根特别长的。要不要猜猜谁先找到？",[
-        ["肯定是你。","被发现了，我刚才就看见它啦。"],
-        ["我先找！","行，那我把眼睛捂上。"]
-      ]]
-    ]
-  },
-  rest: {
-    name:"歇一歇", prompt:"刚刚坐够了吗？要给你腾一点位置吗？",
-    replies:[
-      ["还想再坐一会儿。","那就再坐会儿。外面一阵风把叶子吹歪了。",[
-        ["你也来坐。","好，我坐这儿。"],
-        ["你看得真仔细。","哈哈，花盆离我太近，想看不见也难。"]
-      ]],
-      ["现在有精神啦。","那我想给你看我刚学会的接球。",[
-        ["一会儿就玩。","嗯，我去把球找出来。"],
-        ["先讲讲怎么接。","球飘到最高的时候伸手。我练了好几回才抓到时机。"]
-      ]]
-    ]
-  }
+const smallTalk={
+  today:{name:"我回来啦",prompt:"回来啦！今天怎么样呀？",replies:[
+    ["今天还挺开心的","哎，我就说嘛，听你说话都带着笑。什么好事呀？",[
+      ["忙完了一件大事","那今晚谁也别催你干活了。我先把闹钟给你摁了，嘿嘿。"],
+      ["路上碰到只小猫","啊！什么颜色的？下回路过帮我多看两眼嘛。"]
+    ],"good"],
+    ["累死我了","哎哟，快坐。要吐槽两句吗？",[
+      ["今天事情一件接一件","光听着我都替你累。剩下的明天再说，先靠我一会儿。"],
+      ["让我发会儿呆","嗯，我往旁边挪挪。"]
+    ],"tired"],
+    ["没啥特别的","我倒是有件事想跟你说。就是那个……诶，我刚想说什么来着？",[
+      ["是不是又忘啦","嗯……等我不想它的时候，它自己就回来了。"],
+      ["想夸我今天好看？","对对对！这话我爱说。"]
+    ],""]
+  ]},
+  little:{name:"刚才在干嘛呀？",prompt:"在跟小熊比赛，看谁先眨眼。",replies:[
+    ["那你输定了","我也觉得。所以我刚刚偷偷改规则了。",[
+      ["改成什么啦？","看谁先笑。然后我又输了。"],
+      ["耍赖哦","嘘——你小声点，它还不知道呢。"]
+    ]],
+    ["我也要玩","来呀，三、二……等下，我先眨一下。",[
+      ["你已经眨了！","还没数到一呢！这次真的来。"],
+      ["好，我等你","好啦。哎，你一看我我就想笑。"]
+    ]]
+  ]},
+  plant:{name:"想出去走走吗？",prompt:"想！去楼下那家面包店好不好？",replies:[
+    ["又想吃面包啦？","我就去闻一下。真的。",[
+      ["上回你也这么说","……那我这次只买一个。咱俩分。"],
+      ["我想吃刚烤好的","我也是！还得趁热把最脆的那一角掰下来。"]
+    ]],
+    ["先陪我绕一圈","行呀。走有树荫那边吧？",[
+      ["好，慢慢走","嗯。今天不用赶车，我想踩着你的影子走。"],
+      ["我想晒晒太阳","那我跟你走。等我先去拿瓶水。"]
+    ]]
+  ]},
+  snack:{name:"晚上吃什么呀？",prompt:"你先说。我怕我一说，你又跟我选一样的。",replies:[
+    ["面！","你怎么知道我想吃面！汤的还是拌的？",[
+      ["来碗热汤面","加个蛋吧。你要溏心的那颗吗？"],
+      ["拌面，多放醋","我也要一点点。上回手一抖，酸得我眼睛都睁不开。"]
+    ]],
+    ["要不点披萨？","行呀，先说好，最后一块怎么分？",[
+      ["给你吃","那我留一半给你，等你说饿的时候再拿出来。"],
+      ["石头剪刀布","我出布！……哎呀我怎么先说了。"]
+    ]]
+  ]},
+  rest:{name:"陪我待会儿",prompt:"刚才听你说有点累，现在好点没？",replies:[
+    ["好多了","那就好。刚才都没敢喊你，怕你睡着了。",[
+      ["差点就睡了","那你再眯会儿呗，我小点声。"],
+      ["我听见你在唱歌","啊，跑调那句也听见了？"]
+    ]],
+    ["还是有点困","要不要我陪你安静一会儿？",[
+      ["嗯，靠一会儿","好，毯子给你。"],
+      ["还是聊两句吧","那我跟你说个事。刚刚我跟小熊打了个赌……它一句话也没回我。"]
+    ]]
+  ]}
+};
+
+// Each line can be answered directly without switching panels.
+const asides={
+  berry:["这颗好甜，你尝尝？",["啊——","来，最大这颗给你。"],["你吃吧","那我就不客气啦。"]],
+  apple:["苹果要不要削皮呀？",["带皮吃","嗯，咬起来脆脆的。"],["帮你削","那我要一整条不断的皮！"]],
+  fries:["诶，这根薯条好长！",["给我看看","你可别一口吃掉啊。"],["蘸点番茄酱？","要！一点点就好。"]],
+  burger:["我嘴边是不是沾了点酱？",["左边一点","这边？……哦，找到啦。"],["来，纸巾","谢谢。你也拿一张，手上也有。"]],
+  pizza:["披萨边你吃吗？",["我最爱吃边了","正好！给你留个脆的。"],["蘸酱才吃","等我一下，我去翻翻小酱包。"]],
+  pudding:["你看，晃一下还能弹回来。",["再晃一下","噗，差点掉桌上。"],["给我一勺","好，挖到下面才有焦糖哦。"]],
+  noodles:["你要不要喝口汤？",["来一口","慢点儿，刚才还冒热气呢。"],["留给你","那我把碗端起来喝啦。"]],
+  milk:["我有白胡子了吗？",["有一点点","嘿嘿，像不像小老头？"],["干干净净","那我白照了半天镜子。"]],
+  water:["你看，叶子上挂了颗水珠。",["像个小玻璃球","嗯，里面还有个倒过来的你。"],["别碰它哦","我就看看，手已经背好啦。"]],
+  bloom:["开啦！你快看！",["好漂亮呀","这可是咱俩一起种的。"],["再种一盆？","好啊，下次会是什么颜色呢？"]],
+  pet:["嗯？怎么突然摸我脑袋呀。",["因为可爱","那……准你再摸两下。"],["手刚好放这儿","哦——那么巧呀。"]],
+  wave:["嗨！你刚才是不是叫我？",["想你啦","我也想你。过来坐嘛。"],["看看你在不在","在呀，刚才走神了。"]],
+  bubbles:["那颗最大的飞哪儿去了？",["你头顶上","哎呀！破我脸上了。"],["飞出窗啦","那它比咱们先出去玩了。"]],
+  dance:["刚才那一步帅不帅？",["再来一个","等我喘一口，就一口。"],["好像踩错脚了","你看出来啦？我还以为混过去了。"]],
+  stretch:["你也坐好久了吧？",["跟你伸个腰","一起，手举高——呼。"],["我才坐下","那你坐稳，我给你挪点地方。"]],
+  rope:["你数到第几个了？",["忘数了","太好了，我也忘了。"],["比上回多","真的呀？那我今天挺厉害的。"]],
+  bear:["它刚才是不是动了？",["是我碰的","啊，吓我一跳！再碰一下试试。"],["它想抱抱","那你抱左边，我抱右边。"]],
+  night:["天黑啦。你看得见那颗小星星吗？",["看见啦","好，咱俩看的是同一颗。"],["哪颗呀","月亮右边，最亮的那个。"]],
+  day:["太阳出来啦，窗边暖烘烘的。",["给我留个位置","挪好啦，快来。"],["适合睡回笼觉","说得我也有点困了。"]]
 };
 
 
@@ -712,8 +751,13 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     ball(p,[0,0,.021],[.034,.033,.023],"#f7d591",0,0,0,.16);
   }
 
+  function pastel(hex){
+    const channels=hex.slice(1).match(/../g);
+    return "#"+channels.map(c=>Math.round(parseInt(c,16)*.72+255*.28).toString(16).padStart(2,"0")).join("");
+  }
+
   function hair(head,a,width){
-    const [base,light]=hairColors[a.hairColor];
+    const [base,light]=a.colors?.hairColor?[a.colors.hairColor,pastel(a.colors.hairColor)]:hairColors[a.hairColor];
     const bob=multiply(head,transform([0,0,0],[width,1,1]));
     shape(bob,cap,[0,.105,-.086],[.910,.817,.736],base);
     for(const side of [-1,1]){
@@ -731,7 +775,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     }
     const palette=hats[a.hat??0];
     if(!palette)return;
-    const [top,band,edge]=palette;
+    const [top,band,edge]=a.colors?.hat?[a.colors.hat,pastel(a.colors.hat),"#fff6e7"]:palette;
     const hat=multiply(bob,transform([0,.477,-.055],[.953,.833,.875],.09,0,-.105));
     shape(hat,hatEdge,[0,0,0],[1,1,1],edge);
     shape(hat,hatBand,[0,0,0],[1,1,1],band);
@@ -743,10 +787,10 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   function eyeDots(head,a,width,chew,smile,time){
     const blink=(time-blinkFrom)/.19;
     const closing=blink>=0&&blink<=1&&!reduced ? Math.sin(blink*Math.PI)**1.3 : 0;
-    const height=Math.max(.12,1-Math.max(closing,chew*.32,smile*.12));
+    const height=Math.max(.12,1-Math.max(closing,chew*.08,smile*.12));
     const gap=(.239+(a.spacing-50)*.00095)*width;
     const scale=.90+(a.eyeSize-50)*.006;
-    const pigment=eyeColors[a.iris];
+    const pigment=a.colors?.iris??eyeColors[a.iris];
     for(const side of [-1,1]){
       const x=side*gap+eyesAim[0]*.013;
       const z=.664-(Math.abs(x)/width-.239)*.22;
@@ -798,12 +842,12 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   }
 
   function face(root,a,time){
-    const skin=skinColors[a.skin];
+    const skin=a.colors?.skin??skinColors[a.skin];
     const tilt=amount(m=>m.kind==="pet"?.19:m.kind==="dance"?.12*m.energy:m.kind==="talk"?.055*m.energy:0);
     const chew=mouthMotion(time);
     const speaking=amount(m=>m.kind==="talk"?.09+.83*(.5-.5*Math.cos(m.phase*4.6)):0);
     const smile=amount(m=>["pet","wave","dance","talk","bubbles"].includes(m.kind)?.90:.09);
-    const head=multiply(root,transform([0,2.69,.018],[1,1,1],-eyesAim[1]*.12+chew*.07,eyesAim[0]*.19,tilt));
+    const head=multiply(root,transform([0,2.69,.018],[1,1,1],-eyesAim[1]*.12+chew*.014,eyesAim[0]*.19,tilt));
     headWorld=[head[12],head[13]+.11,head[14]+.39];
     const width=[1,.92,1.01][a.face]*(1+(a.cheeks-50)*.0018)*(1+.115*(size-.27));
     const height=[1,1.078,.955][a.face];
@@ -820,6 +864,8 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     drawMouth(head,a,faceWidth,faceHeight,chin,chew,speaking,smile);
   }
 
+  let evening=false, bearStart=-10;
+  const roomSpots={window:[-1.68,2.77,-1.58],bear:[1.83,.80,.59],pot:[-1.90,1.16,.43]};
   function shadeRoom(time) {
     const cream="#fff1d3", floor="#f8dfb6", timber="#d9a585";
     shape(identity,rock,[0,.035,0],[2.77,.17,1.93],"#8ca6ce");
@@ -834,14 +880,21 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       }
       return;
     }
-    const window=multiply(identity,transform([0,1.99,-1.62]));
+    const window=multiply(identity,transform(roomSpots.window,[.68,.68,.68]));
     shape(window,rock,[0,0,0],[1.41,.076,1.28],"#cadaf2",Math.PI/2);
-    shape(window,rock,[0,0,.06],[1.27,.051,1.147],"#afcfef",Math.PI/2);
+    shape(window,rock,[0,0,.06],[1.27,.051,1.147],evening?"#676fa6":"#afcfef",Math.PI/2);
+    if(evening){
+      ball(window,[-.49,.38,.14],[.27,.27,.031],"#fff2bb",0,0,0,.8);
+      for(const [x,y] of [[.64,.53],[.24,-.38],[-.86,-.41],[.35,.19]]){
+        ball(window,[x,y,.14],[.045,.053,.022],"#ffecaf",0,0,0,.9);
+      }
+    }else{
     ball(window,[-.66,.65,.121],[.236,.236,.031],"#fff0b5",0,0,0,.49);
     for(const [x,y,k] of [[-.74,-.20,.78],[.71,.41,.75]]){
       ball(window,[x,y,.128],[.226*k,.07*k,.02],"#edf6ff",0,0,0,.51);
       ball(window,[x-.08,y+.06*k,.127],[.127*k,.10*k,.024],"#edf6ff",0,0,0,.51);
       ball(window,[x+.066,y+.04*k,.128],[.119*k,.08*k,.023],"#edf6ff",0,0,0,.51);
+    }
     }
     shape(window,box,[0,-.985,.19],[1.21,.073,.19],cream);
     const table=multiply(identity,transform([-1.90,.28,.43]));
@@ -850,7 +903,10 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       bar(table,[x,.022,z],[x,.43,z],.058,timber);
     }
     drawPlant(table);
-    const plush=multiply(identity,transform([1.83,.34,.59],[1,1,1],0,-.20));
+    const beat=clamp((time-bearStart)/1.34,0,1);
+    const hop=Math.abs(Math.sin(beat*tau))*Math.sin(beat*Math.PI);
+    const plush=transform([1.83,.34+(reduced?0:.35*hop),.59],[1,1,1],0,-.20,reduced?0:Math.sin(beat*tau)*.32);
+    if(beat>0&&beat<1)blossom(plush,[0,1.03,.1],"#fff3ad",Math.sin(beat*Math.PI)*1.16);
     ball(plush,[0,.26,0],[.265,.244,.201],"#e1b3a2");
     ball(plush,[0,.56,.011],[.262,.221,.202],"#ebc5b6");
     for(const sign of [-1,1]){
@@ -936,7 +992,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   function feedingMotion(m){
     const p=clamp(m.progress,0,1);
     const cycle=chewCycle(p,foods[m.food].portions);
-    return { ...cycle, lift:easing((cycle.phase-.10)/.20)*(1-easing((cycle.phase-.55)/.30)) };
+    return { ...cycle, lift:easing((cycle.phase-.065)/.36)*(1-easing((cycle.phase-.52)/.35)) };
   }
 
   function mouthMotion(time){
@@ -944,9 +1000,10 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       if(!m.food||m.progress>=1)return 0;
       const cycle=feedingMotion(m);
       const mode=foods[m.food].mode;
-      const chewing=easing((cycle.phase-.46)/.09)*(1-easing((cycle.phase-.81)/.13));
-      const pulse=reduced?.48:.38+.50*Math.abs(Math.sin(time*(mode==="slurp"?23:14)));
-      return mode==="sip"?cycle.lift*.43:Math.max(chewing*pulse,cycle.lift*.24);
+      const bite=easing((cycle.phase-.32)/.13)*(1-easing((cycle.phase-.49)/.105));
+      const settle=easing((cycle.phase-.60)/.08)*(1-easing((cycle.phase-.68)/.12));
+      if(mode==="sip")return cycle.lift*.22;
+      return bite*(mode==="double"?.66:.54)+settle*.085;
     });
   }
 
@@ -1080,10 +1137,6 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     }
     if(!reduced&&["bite","slice","double"].includes(mode)&&phase>.49&&phase<.72){
       const fall=(phase-.49)/.23;
-      for(let i=0;i<3;i++){
-        const r=(1-fall)*.023*factor;
-        ball(root,[at[0]+(i-1)*.055*fall,2.44-.21*fall*fall,.79+.09*i],[r,r,r],meal.color);
-      }
       if(mode==="slice"&&which===0&&fall<.82){
         line(root,[[at[0],at[1]+.058,.82],[at[0]+.043,2.341,.82],[.054*(1-fall),2.438,.724]],.006*(1-fall)*factor,"#f5d58d");
       }
@@ -1203,7 +1256,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   }
 
   function character(time,delta){
-    const a=getAppearance(), skin=skinColors[a.skin], [fabric,trim]=outfits[a.outfit];
+    const a=getAppearance(), skin=a.colors?.skin??skinColors[a.skin], [fabric,trim]=a.colors?.outfit?[a.colors.outfit,"#fff6ed"]:outfits[a.outfit];
     const sway=reduced?0:.025*Math.sin(time*1.65);
     const bounce=reduced?0:amount(m=>m.kind==="rope"?Math.max(0,-m.energy)**1.5*.224:m.kind==="dance"?Math.abs(m.energy)*.075:0);
     const lean=reduced?0:amount(m=>m.kind==="dance"?m.energy*.14:m.kind==="pet"?.07:m.kind==="water"?-.16:0);
@@ -1291,6 +1344,18 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     look(x,y){pointer=[clamp(x,-1,1),clamp(y,-1,1)];},
     rotate(delta){yawGoal=scene==="play"?clamp(yawGoal+delta,-.60,.60):yawGoal+delta;},
     center(){yawGoal=scene==="play"?0:Math.round(yaw/tau)*tau;},
+    setEvening(value){evening=value;},
+    bounceBear(){bearStart=performance.now()/1000;},
+    spotAt(x,y){
+      if(scene!=="play"||!viewProjection||contextLost)return null;
+      for(const [id,point] of Object.entries(roomSpots)){
+        const [cx,cy]=project(point);
+        const radius=id==="window"?.84:.53;
+        const [,top]=project([point[0],point[1]+radius,point[2]]);
+        if(Math.hypot((x-cx)*canvas.width/canvas.height,y-cy)<Math.abs(top-cy))return id;
+      }
+      return null;
+    },
     touchesHead(x,y){
       if(contextLost||!viewProjection)return false;
       const [cx,cy]=project(headWorld);
@@ -1340,7 +1405,11 @@ function labelText(value){
 function readSave(){
   const current=readLocal(storageKey);
   const source=current??readLocal(oldStorageKey);
-  const appearance={};
+  const appearance={colors:{}};
+  for(const key of ["hairColor","skin","iris","outfit","hat"]){
+    const value=source?.appearance?.colors?.[key];
+    if(typeof value==="string"&&/^#[0-9a-f]{6}$/i.test(value))appearance.colors[key]=value;
+  }
   for(const {key,values} of groups){
     const value=source?.appearance?.[key];
     appearance[key]=Number.isInteger(value)&&value>=0&&value<values.length?value:(!source&&key==="outfit"?1:0);
@@ -1359,6 +1428,7 @@ function readSave(){
     entered:source?.entered===true,
     figure:Number.isFinite(current?.figure)?clamp(current.figure,0,1):.27,
     auto:current?.auto===true,
+    evening:current?.evening===true,
     garden:{
       step:Number.isInteger(current?.garden?.step)?clamp(current.garden.step,0,4):0,
       blooms:Number.isSafeInteger(current?.garden?.blooms)?Math.max(0,current.garden.blooms):0
@@ -1390,7 +1460,40 @@ function persist(){
   catch {}
 }
 function dollName(){return save.name||"小满";}
+let asideTimer=0;
+let lastAside="";
+function closeAside(){
+  window.clearTimeout(asideTimer);
+  el("aside").hidden=true;
+}
+function offerAside(id){
+  const [question,...answers]=asides[id];
+  lastAside=id;
+  offerChoices(question,answers.map(([words,response])=>[words,()=>{
+    if(!running)start("talk");
+    showNotice(response);
+    nextChat=performance.now()+52000;
+  }]));
+}
+function offerChoices(question,answers){
+  closeAside();
+  el("feedback").hidden=true;
+  el("aside-text").textContent=question;
+  el("quick-answers").replaceChildren(...answers.map(([words,reply])=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent=words;
+    button.addEventListener("click",()=>{
+      closeAside();
+      reply();
+    });
+    return button;
+  }));
+  el("aside").hidden=false;
+  asideTimer=window.setTimeout(closeAside,12500);
+}
 function showNotice(text,withAddress=false){
+  closeAside();
   window.clearTimeout(pendingNotice);
   el("feedback").textContent=(withAddress&&save.address?save.address+"，":"")+text;
   el("feedback").hidden=false;
@@ -1434,7 +1537,7 @@ function editChoices(){
       label.title=text;
       const input=document.createElement("input");
       input.type="radio"; input.name=group.key; input.value=String(index);
-      input.checked=save.appearance[group.key]===index;
+      input.checked=!save.appearance.colors[group.key]&&save.appearance[group.key]===index;
       input.setAttribute("aria-label",text);
       const face=document.createElement("span");
       if(group.colors){
@@ -1450,8 +1553,28 @@ function editChoices(){
     return field;
   }));
   for(const key of sliders)el(key).value=save.appearance[key];
+  const custom=groups.filter(g=>g.colors||g.key==="hat");
+  el("color-inputs").replaceChildren(...custom.map(group=>{
+    const key=group.key;
+    const label=document.createElement("label");
+    const picker=document.createElement("input");
+    picker.type="color";
+    const palette=group.colors??["#eba278","#a9b89a","#b49dd3"];
+    picker.value=save.appearance.colors[key]??palette[save.appearance[key]]??palette[0];
+    label.textContent=key==="iris"?"眼睛":group.label;
+    picker.setAttribute("aria-label","自定义"+group.label);
+    picker.addEventListener("input",()=>{
+      save.appearance.colors[key]=picker.value;
+      if(key==="hat"&&save.appearance.hat===3)save.appearance.hat=0;
+      for(const input of document.querySelectorAll('input[name="'+key+'"]'))input.checked=false;
+      persist();
+    });
+    label.append(picker);
+    return label;
+  }));
 }
 function scene(next){
+  closeAside();
   if(next!==screen)stop(false);
   screen=next;
   app.dataset.screen=next;
@@ -1459,7 +1582,7 @@ function scene(next){
   el("room").hidden=next!=="play";
   el("edit").hidden=next!=="play";
   el("enter").textContent=save.entered?"保存外貌，回小屋":"回小屋";
-  el("scene-hint").textContent=next==="play"?"点她打招呼 · 食物可拖给她":"拖动看看不同角度";
+  el("scene-hint").textContent=next==="play"?"点窗户、小熊或花盆":"拖动看看不同角度";
   canvas.tabIndex=0;
   if(next==="play"){
     canvas.setAttribute("role","button");
@@ -1475,6 +1598,7 @@ function scene(next){
 }
 function setTab(kind){
   tab=kind;
+  closeAside();
   for(const name of ["food","play","garden","chat"]){
     el(name+"-panel").hidden=name!==kind;
     el(name+"-tab").setAttribute("aria-pressed",String(name===kind));
@@ -1533,12 +1657,12 @@ function chatChoices(choices){
 function say(text){
   chatLine("doll",text);
   start("talk");
-  showNotice(text,true);
+  showNotice(text);
 }
 function showTopics(){
   chat=null;
   el("chat-log").replaceChildren();
-  chatLine("doll","我在呢，想聊点什么？");
+  chatLine("doll","嗯？我听着呢。");
   chatChoices(["today","little","plant","snack"].map(id=>[smallTalk[id].name,()=>openChat(id)]));
   el("chat-new").hidden=true;
 }
@@ -1546,7 +1670,7 @@ function openChat(id,invited=false){
   chat={id,step:0};
   lastTopic=id;
   el("chat-log").replaceChildren();
-  if(!invited)chatLine("you",smallTalk[id].name+"吧。");
+  if(!invited)chatLine("you",smallTalk[id].name);
   const topic=smallTalk[id];
   say(topic.prompt);
   el("chat-new").hidden=false;
@@ -1559,6 +1683,8 @@ function openChat(id,invited=false){
     chatChoices(followups.map(([words,answer])=>[words,()=>{
       if(chat?.id!==id||chat.step!==1)return;
       chat.step=2;
+      chatIsNew=false;
+      el("chat-dot").hidden=true;
       chatLine("you",words);
       say(answer);
       chatChoices([]);
@@ -1577,6 +1703,12 @@ function initiateChat(){
   const possible=save.mood==="tired"?["rest","little","plant"]:save.garden.step>0?["plant","little","snack"]:["little","snack","today"];
   const topic=possible.find(id=>id!==lastTopic);
   openChat(topic,true);
+  const replies=[...el("chat-replies").children];
+  offerChoices(smallTalk[topic].prompt,replies.map(button=>[button.textContent,()=>{
+    button.click();
+    const followups=[...el("chat-replies").children];
+    offerChoices(el("feedback").textContent,followups.map(next=>[next.textContent,()=>next.click()]));
+  }]));
 }
 
 function refreshCatch(now){
@@ -1607,6 +1739,10 @@ function applyTill(now){
     if(eaten>move.credit){
       setFigure(save.figure+(eaten-move.credit)*item.gain/item.portions);
       move.credit=eaten;
+      if(move.kind==="fries"&&eaten===1&&el("aside").hidden){
+        move.asked=true;
+        offerAside("fries");
+      }
       persist();
     }
   }else if(move.kind==="water"&&progress>=1&&!move.credit){
@@ -1630,6 +1766,7 @@ function start(kind,{automatic=false}={}){
   const now=performance.now();
   applyTill(now);
   el("feedback").hidden=true;
+  closeAside();
   if(!automatic)nextChat=now+34000;
   running={kind,food,duration:item.duration,start:now,credit:0};
   if(kind==="ball"){
@@ -1657,15 +1794,21 @@ function update(){
   const now=performance.now();
   refreshCatch(now);
   if(running && applyTill(now)){
-    const {kind,catches}=running;
+    const {kind,catches,asked}=running;
     running=null;
     nextAuto=now+21000;
     refreshRun();
     persist();
+    if(asked||!el("aside").hidden)return;
     if(kind==="ball"&&catches>0)showNotice("接到了 "+catches+" 次。刚才那球接得真稳。",true);
-    else if(kind==="water"&&save.garden.step===4)showNotice("你看，开花啦！",true);
-    else if(kind!=="talk")showNotice(moveItem(kind).reply,true);
+    else if(kind==="water"&&save.garden.step===4)offerAside("bloom");
+    else if(asides[kind]&&kind!==lastAside)offerAside(kind);
+    else if(kind!=="talk"){
+      lastAside="";
+      showNotice(moveItem(kind).reply);
+    }
   }
+  if(!el("aside").hidden||addressDialog.open||tab==="chat")return;
   if(!running&&now>=nextChat) initiateChat();
   if(!running&&save.auto&&now>=nextAuto){
     const kind=["stretch","dance","rope"][autoStep++%3];
@@ -1765,13 +1908,21 @@ el("customizer").addEventListener("change",ev=>{
   const key=ev.target.name, group=groups.find(g=>g.key===key);
   if(!group)return;
   save.appearance[key]=clamp(Number(ev.target.value),0,group.values.length-1);
+  delete save.appearance.colors[key];
+  if(group.colors||key==="hat")editChoices();
   persist();
 });
 for(const key of sliders)el(key).addEventListener("input",ev=>{
   save.appearance[key]=clamp(Number(ev.target.value),0,100);
   persist();
 });
+el("reset-colors").addEventListener("click",()=>{
+  save.appearance.colors={};
+  editChoices();
+  persist();
+});
 el("shuffle").addEventListener("click",()=>{
+  save.appearance.colors={};
   for(const group of groups)save.appearance[group.key]=Math.floor(Math.random()*group.values.length);
   for(const key of sliders) save.appearance[key]=25+Math.floor(Math.random()*51);
   editChoices();
@@ -1804,6 +1955,30 @@ el("auto").addEventListener("change",ev=>{
 });
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&running)stop(false);});
 
+function updateSky(){
+  stage.dataset.evening=String(save.evening);
+  world?.setEvening?.(save.evening);
+  el("window-action").textContent=save.evening?"看看晴天":"窗边看星星";
+}
+function interactWith(id){
+  if(id==="window"){
+    save.evening=!save.evening;
+    updateSky();
+    persist();
+    offerAside(save.evening?"night":"day");
+  }else if(id==="bear"){
+    world?.bounceBear();
+    offerAside("bear");
+  }else if(id==="pot"){
+    setTab("garden");
+    if(save.garden.step<4)start("water");
+    else offerAside("bloom");
+  }
+}
+updateSky();
+for(const id of ["window","bear","pot"]){
+  el(id+"-action").addEventListener("click",()=>interactWith(id));
+}
 canvas.addEventListener("pointerdown",ev=>{
   if(!world||ev.button!==0||!ev.isPrimary)return;
   const pt=pointOnCanvas(ev.clientX,ev.clientY);
@@ -1816,7 +1991,7 @@ canvas.addEventListener("pointermove",ev=>{
   const pt=pointOnCanvas(ev.clientX,ev.clientY);
   world.look(...pt);
   if(!cameraGesture){
-    canvas.classList.toggle("aiming",screen==="play"&&world.touchesBody(...pt));
+    canvas.classList.toggle("aiming",screen==="play"&&Boolean(world.touchesBody(...pt)||world.spotAt(...pt)));
     return;
   }
   if(cameraGesture.id!==ev.pointerId)return;
@@ -1832,7 +2007,11 @@ canvas.addEventListener("pointermove",ev=>{
 });
 canvas.addEventListener("pointerup",ev=>{
   if(!cameraGesture||cameraGesture.id!==ev.pointerId)return;
-  if(!cameraGesture.moved&&world.touchesBody(...pointOnCanvas(ev.clientX,ev.clientY)))start("wave");
+  if(!cameraGesture.moved&&screen==="play"){
+    const point=pointOnCanvas(ev.clientX,ev.clientY);
+    if(world.touchesBody(...point))start("wave");
+    else interactWith(world.spotAt(...point));
+  }
   cameraGesture=null;
   canvas.classList.remove("dragging");
 });
