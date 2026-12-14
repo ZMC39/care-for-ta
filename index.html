@@ -180,6 +180,31 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
 #pin-options button:disabled{opacity:.53}
 @media(max-width:740px){.layout[data-screen=create] .stage{position:sticky;top:0;z-index:3;min-height:clamp(235px,41svh,355px)}}
 @media(min-width:741px){.layout[data-screen=create] .stage{position:sticky;top:10px;align-self:start;height:calc(100svh - 95px);min-height:445px}}
+
+html{scrollbar-gutter:stable}
+button{touch-action:manipulation}
+.rooms{display:flex;gap:5px;margin-top:10px}
+.rooms button{flex:1;padding:5px 3px}
+.rooms button[aria-pressed=true]{background:#e3e7fa;border-color:#a3acd3}
+.life-toggle{display:flex;align-items:center;font-size:.84rem;gap:6px;margin:9px 0}
+.life-toggle input{accent-color:var(--accent);width:17px;height:17px}
+#color-inputs{flex-wrap:wrap;justify-content:flex-start;gap:10px}
+#bubble-score{margin-bottom:7px}
+.stage[data-room=bedroom]{background:radial-gradient(ellipse at 38% 19%,#fff4df,#eadff1 56%,#cebada)!important}
+.stage[data-room=bedroom][data-evening=true]{background:radial-gradient(ellipse at 64% 44%,#e7cccf,#9389b6 65%,#605b83)!important}
+.layout[data-screen=play] .stage{height:clamp(300px,51svh,435px);min-height:0;flex:none;overflow-anchor:none}
+@media(min-width:741px){
+  .layout[data-screen=play] .stage{height:clamp(480px,calc(100svh - 95px),900px);align-self:start;position:sticky;top:10px}
+  .room{height:clamp(480px,calc(100svh - 95px),900px);overflow:auto;scrollbar-gutter:stable;overflow-anchor:none}
+}
+@media(max-width:740px){
+  .layout[data-screen=play]{height:calc(100svh - 60px);min-height:430px}
+  .layout[data-screen=play] .stage{height:clamp(220px,45svh,435px)}
+  .room{min-height:0;flex:1;overflow:auto;overflow-anchor:none;overscroll-behavior:contain}
+  .room-heading h1{font-size:1.3rem}
+  .rooms{margin-top:5px}.life-toggle{margin:5px 0}.switcher{margin:6px 0}
+  .name-field input{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -250,6 +275,12 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
       <h1 id="room-title">小满的小屋</h1>
       <span class="available" id="room-state">在小屋里</span>
     </div>
+    <div class="rooms">
+      <button id="living" type="button" class="quiet">客厅</button>
+      <button id="bedroom" type="button" class="quiet">卧室</button>
+      <button id="furniture" type="button" class="quiet">翻翻书</button>
+    </div>
+    <label class="life-toggle"><input type="checkbox" id="roam">让她自己走动、看书和打盹</label>
     <div class="switcher" aria-label="选择互动">
       <button id="food-tab" type="button" aria-controls="food-panel" aria-pressed="true">吃点东西</button>
       <button id="play-tab" type="button" aria-controls="play-panel" aria-pressed="false">一起玩</button>
@@ -260,6 +291,7 @@ meter::-moz-meter-bar{border-radius:9px;background:#a86a85}
       <div class="food-grid" id="food-grid" aria-label="食物"></div>
     </section>
     <section id="play-panel" aria-labelledby="play-tab" hidden>
+      <p id="bubble-score" class="small-note" hidden></p>
       <div id="activity-grid" class="activity-grid"></div>
       <section class="spark-card">
         <div><strong>小熊藏星星</strong><span id="spark-best"></span></div>
@@ -357,7 +389,7 @@ function chewCycle(progress, portions) {
 
 const playthings = {
   ball: { name:"接球", icon:"●", duration:14, reply:"再来一局的话，我还想用这颗球。" },
-  bubbles: { name:"吹泡泡", icon:"◌", duration:9, reply:"那颗飞到最高啦。你看见了吗？" }
+  bubbles: { name:"吹泡泡", icon:"◌", duration:20, reply:"那颗飞到最高啦。你看见了吗？" }
 };
 
 const plantStages = [
@@ -807,9 +839,31 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       ball(bob,[side*.688,-.068,.375],[.161,.317,.240],light,0,side*.23,side*-.19);
       if(a.hair===1)ball(bob,[side*.816,-.34,-.221],[.207,.379,.229],light,.11,side*.30,side*.20);
     }
+    for(const side of [-1,1]){
+      if(a.hair===3){
+        ball(bob,[side*.77,.40,-.13],[.314,.31,.308],base);
+        bow(bob,[side*.86,.30,.156],"#eeb3bb","#fff3db",.56);
+      }
+      if(a.hair===4){
+        ball(bob,[side*.56,-.54,-.37],[.295,.654,.36],base,0,0,side*.087);
+        ball(bob,[side*.70,-.73,-.20],[.164,.403,.174],light,0,0,side*.15);
+      }
+      if(a.hair===5){
+        ball(bob,[side*.94,-.23,-.12],[.23,.512,.274],base,.05,0,side*.32);
+        ball(bob,[side*.835,.128,-.043],[.18,.098,.211],"#f3c8ae",0,0,side*.30);
+      }
+    }
+    if(a.hair===4)ball(bob,[0,-.48,-.485],[.70,.734,.275],base);
+    if(a.fringe===1){
+      for(let i=-2;i<=2;i++)shape(bob,folds,[i*.227,.434,.61-.045*i*i],[.141,.225,.128],light,0,i*.21);
+    }else if(a.fringe===2){
+      ball(bob,[-.145,.408,.545],[.501,.193,.20],light,0,.22,.32);
+      ball(bob,[.446,.393,.464],[.242,.172,.19],base,0,-.21,-.46);
+    }else{
     ball(bob,[-.29,.450,.519],[.31,.232,.205],light,-.10,.25,.24);
     ball(bob,[.10,.440,.600],[.322,.216,.147],light,-.03,-.06,-.108);
     ball(bob,[.44,.443,.452],[.236,.232,.196],base,0,-.27,-.33);
+    }
     if(a.hair===2){
       ball(bob,[.05,.66,-.49],[.349,.344,.323],base,0,0,.13);
       blossom(bob,[.324,.62,-.272],"#fae6aa",.62);
@@ -827,7 +881,8 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
 
   function eyeDots(head,a,width,chew,smile,time){
     const blink=(time-blinkFrom)/.19;
-    const closing=blink>=0&&blink<=1&&!reduced ? Math.sin(blink*Math.PI)**1.3 : 0;
+    const blinkClose=blink>=0&&blink<=1&&!reduced ? Math.sin(blink*Math.PI)**1.3 : 0;
+    const closing=Math.max(blinkClose,amount(m=>m.kind==="nap"?1:0));
     const height=Math.max(.12,1-Math.max(closing,chew*.08,smile*.12));
     const gap=(.239+(a.spacing-50)*.00095)*width;
     const scale=.90+(a.eyeSize-50)*.006;
@@ -884,7 +939,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
 
   function face(root,a,time){
     const skin=a.colors?.skin??skinColors[a.skin];
-    const tilt=amount(m=>m.kind==="pet"?.19:m.kind==="dance"?.12*m.energy:m.kind==="talk"?.055*m.energy:0);
+    const tilt=amount(m=>m.kind==="nap"?.14:m.kind==="pet"?.19:m.kind==="dance"?.12*m.energy:m.kind==="talk"?.055*m.energy:0);
     const chew=mouthMotion(time);
     const speaking=amount(m=>m.kind==="talk"?.09+.83*(.5-.5*Math.cos(m.phase*4.6)):0);
     const smile=amount(m=>["pet","wave","dance","talk","bubbles"].includes(m.kind)?.90:.09);
@@ -929,6 +984,34 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     ball(parent,[at[0]-.15*radius,at[1]+.13*radius,at[2]+.31*radius],[radius*.12,radius*.13,radius*.04],"#fff0b4");
   }
 
+  let bedroom=false, roomBlend=0;
+  const bubbleHits=[];
+  const pops=[];
+  function furniture(isBed,weight){
+    if(weight<.006)return;
+    const base=transform([1.31,.278,-.91],[weight,weight,weight],0,-.20);
+    const fabric=isBed?"#ccaacc":"#80b5ac";
+    for(const side of [-1,1]){
+      for(const z of [-.30,.30])bar(base,[side*.76,0,z],[side*.76,.29,z],.065,"#ba876a",folds);
+    }
+    shape(base,box,[0,.262,0],[.91,.09,.45],"#c49983");
+    if(isBed){
+      ball(base,[.81,.602,0],[.145,.635,.505],"#c799ac");
+      ball(base,[0,.411,0],[1.02,.20,.548],"#fff0df");
+      ball(base,[.52,.613,.03],[.299,.129,.419],"#fff9e4",0,0,.16);
+      ball(base,[-.286,.53,0],[.716,.206,.579],fabric);
+      for(let i=0;i<3;i++)star(base,[-.68+i*.35,.535,.494],.081);
+      bar(base,[.96,.39,-.18],[.96,1.56,-.18],.043,"#986e63");
+      shape(base,pot,[.96,1.59,-.18],[.249,.178,.235],evening?"#ffe49c":"#f6c6a1",Math.PI,0,0,.66);
+    }else{
+      ball(base,[0,.785,-.29],[.97,.567,.259],fabric);
+      ball(base,[0,.49,.06],[.94,.242,.492],"#a5cdb9");
+      for(const side of [-1,1])ball(base,[side*.80,.637,.086],[.196,.38,.44],fabric);
+      ball(base,[.36,.89,.022],[.269,.29,.116],"#ffdcac",0,.17,-.27);
+      blossom(base,[.36,.89,.142],"#ffefdf",.88);
+    }
+  }
+
   let evening=false, bearStart=-10;
   const roomSpots={window:[-1.68,2.77,-1.58],bear:[1.83,.80,.59],pot:[-1.90,1.16,.43]};
   function shadeRoom(time) {
@@ -950,6 +1033,8 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
       const offset=sparkle==="bear"?.69:sparkle==="pot"?.84:.13;
       star(identity,[x,y+offset,z+(sparkle==="window"?.35:.25)],.225);
     }
+    furniture(true,roomBlend);
+    furniture(false,1-roomBlend);
     const window=multiply(identity,transform(roomSpots.window,[.68,.68,.68]));
     shape(window,rock,[0,0,0],[1.41,.076,1.28],"#cadaf2",Math.PI/2);
     shape(window,rock,[0,0,.06],[1.27,.051,1.147],evening?"#676fa6":"#afcfef",Math.PI/2);
@@ -1093,6 +1178,9 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
   }
 
   function activityHand(side,m,idle){
+    if(m.kind==="read")return [side*.288,1.418,.625];
+    if(m.kind==="nap")return [side*.18,1.61,.498];
+    if(m.kind==="walk")return [side*.64,1.20,.23+side*.19*m.energy];
     if(m.kind==="rope")return [side*.72,1.37+.105*m.energy,.27+.086*m.energy];
     if(m.kind==="dance")return [side*(.67+.16*Math.sin(m.phase+side*.8)),1.68+.25*Math.sin(m.phase+side*1.4),.55];
     if(m.kind==="stretch")return [side*.62,2.28+.15*m.energy,.36];
@@ -1105,42 +1193,12 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     return idle;
   }
 
-  function newArmMesh(){
-    const rings=21, sides=12, points=new Float32Array(rings*(sides+1)*6), faces=[];
-    for(let row=0;row<rings-1;row++) for(let j=0;j<sides;j++){
-      const a=row*(sides+1)+j,b=a+sides+1;
-      faces.push(a,b,a+1,a+1,b,b+1);
-    }
-    return {rings,sides,points,mesh:mesh(points,faces)};
-  }
-  const armMeshes=[newArmMesh(),newArmMesh()];
-
-  function roundedArm(parent,side,cuff,elbow,hand,skin){
-    const direction=unit(between(hand,elbow));
-    const wrist=hand.map((v,i)=>v-direction[i]*.080);
-    const tip=hand.map((v,i)=>v+direction[i]*.102);
-    const path=[cuff,elbow,wrist,hand,tip];
-    const radii=[.102,.099,.089,.110,.007];
-    const data=armMeshes[side===1?1:0];
-    let frameX;
-    for(let row=0;row<data.rings;row++){
-      const f=row/(data.rings-1)*(path.length-1), index=Math.min(path.length-2,Math.floor(f)), t=f-index;
-      const a=path[Math.max(0,index-1)], b=path[index], c=path[index+1], d=path[Math.min(path.length-1,index+2)];
-      const p=b.map((v,i)=>.5*((2*v)+(-a[i]+c[i])*t+(2*a[i]-5*v+4*c[i]-d[i])*t*t+(-a[i]+3*v-3*c[i]+d[i])*t*t*t));
-      const tangent=unit(b.map((v,i)=>.5*((-a[i]+c[i])+2*(2*a[i]-5*v+4*c[i]-d[i])*t+3*(-a[i]+3*v-3*c[i]+d[i])*t*t)));
-      const reference=frameX?cross(frameX,tangent):[0,0,1];
-      const crossSection=cross(tangent,reference);
-      frameX=unit(Math.hypot(...crossSection)>.01?crossSection:cross(tangent,[1,0,0]));
-      const x=frameX, z=cross(x,tangent);
-      const r=radii[index]+(radii[index+1]-radii[index])*t;
-      for(let j=0;j<=data.sides;j++){
-        const angle=j*tau/data.sides, dx=Math.cos(angle), dz=Math.sin(angle);
-        const n=unit(x.map((v,i)=>v*dx+z[i]*dz));
-        const offset=(row*(data.sides+1)+j)*6;
-        data.points.set([...p.map((v,i)=>v+r*(x[i]*dx+z[i]*dz*.85)),...n],offset);
-      }
-    }
-    drawMovingMesh(parent,data.mesh,data.points,skin,0,1);
+  function mitten(root,side,cuff,hand,skin){
+    const direction=unit(between(hand,cuff));
+    const palm=hand.map((v,i)=>v+.015*direction[i]);
+    bar(root,cuff,palm,.104,skin,folds);
+    ball(root,palm,[.119,.125,.109],skin);
+    ball(root,[palm[0]-side*.074,palm[1]+.034,palm[2]+.056],[.056,.064,.053],skin);
   }
 
   function arm(root,side,skin,tint,time){
@@ -1157,8 +1215,11 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     const elbow=[side*Math.max(.475,.483+.15*raised,.92*Math.abs(hand[0])),1.51+.40*raised,.161+.22*raised];
     elbow[2]=Math.max(elbow[2],.62-Math.abs(elbow[0]));
     const cuff=mix(elbow,hand,.43);
-    const elbowTip=mix(elbow,hand,.69);
-    roundedArm(root,side,cuff,elbowTip,hand,skin);
+    mitten(root,side,cuff,hand,skin);
+    const inset=[side*.231,1.778,.041];
+    bar(root,inset,shoulder,.152,tint);
+    ball(root,shoulder,[.168,.154,.163],tint);
+    ball(root,cuff,[.125,.125,.125],tint);
     bar(root,shoulder,cuff,.184,tint,sleeve);
     bar(root,shoulder,cuff,.184,"#fff4dd",sleeveHem);
     return hand;
@@ -1264,7 +1325,18 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     for(const m of poses){
       if(m.weight<.025)continue;
       const scale=easing(m.weight*1.21);
-      if(m.kind==="ball"){
+      if(m.kind==="read"){
+        const book=multiply(root,transform([0,1.51,.72],[scale,scale,scale],-.39));
+        for(const side of [-1,1]){
+          shape(book,box,[side*.15,0,0],[.159,.189,.026],"#8781ab",0,side*.25);
+          shape(book,box,[side*.15,.013,-.034],[.143,.181,.017],"#fff7de",0,side*.25);
+        }
+        star(book,[.152,0,.041],.065);
+      }else if(m.kind==="nap"){
+        const cushion=multiply(root,transform([0,1.42,.445],[scale,scale,scale]));
+        ball(cushion,[0,0,0],[.398,.315,.20],"#fff1ce");
+        star(cushion,[0,0,.21],.112);
+      }else if(m.kind==="ball"){
         const phase=ballBeat((time-m.start)*1000).phase;
         const jump=reduced?.77:Math.sin(Math.PI*phase);
         const ballRoot=multiply(root,transform([.78,.22+1.76*jump,.79],[scale,scale,scale],.2,phase*tau,.32));
@@ -1276,15 +1348,26 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
         bar(wand,[0,-.074,0],[0,.137,0],.015,"#8eafd1");
         const loop=Array.from({length:13},(_,i)=>[Math.sin(i*tau/12)*.064,.187+Math.cos(i*tau/12)*.064,0]);
         line(wand,loop,.013,"#a9c4e4");
-        for(let i=0;i<6;i++){
-          const f=((time-m.start)*.64+i/6)%1;
-          const r=(.057+i*.014)*Math.sin(f*Math.PI)**.46*scale;
-          if(r<.007)continue;
-          const x=.20+f*(.72+(i%3)*.22)+Math.sin(f*4+i)*.081;
-          const y=2.38+f*(1.09+i*.15);
-          const bubble=multiply(root,transform([x,y,.91+f*.17]));
-          ball(bubble,[0,0,0],[r,r,r],i%2?"#cecced":"#b8dce6",0,0,0,.22,2);
-          ball(bubble,[-r*.29,r*.39,r*.75],[r*.23,r*.108,r*.078],"#f9f7fb",0,0,.56,.78);
+        for(let i=0;i<7;i++){
+          const age=(time-m.start)*.265-i/7;
+          if(age<0)continue;
+          const serial=Math.floor(age)*7+i;
+          if(m.bursts.has(serial))continue;
+          const f=age%1;
+          const r=(.146+i%3*.025)*Math.sin(f*Math.PI)**.38*scale;
+          if(r<.02)continue;
+          const side=i%2?1:-1;
+          const x=.12+side*(1.08+i%3*.245)*Math.sin(f*Math.PI*.71);
+          const y=2.35+f*(1.18+i%3*.18)+.22*Math.sin(f*6+i);
+          const bubble=multiply(root,transform([x,y,.965]));
+          ball(bubble,[0,0,0],[r,r,r],["#a3cdeb","#e8b9df","#a5e0d4"][i%3],0,0,0,.18,2);
+          ball(bubble,[-r*.29,r*.39,r*.83],[r*.28,r*.14,r*.095],"#fffaff",0,0,.56,.83);
+          if(m===action){
+            const point=[bubble[12],bubble[13],bubble[14]];
+            const [cx,cy]=project(point);
+            const [,top]=project([point[0],point[1]+r,point[2]]);
+            bubbleHits.push({cx,cy,point,serial,radius:Math.max(Math.abs(top-cy)*1.32,38/canvas.clientHeight)});
+          }
         }
       }else if(m.kind==="water"){
         const can=multiply(root,transform([left[0]-.085,left[1]-.065,left[2]+.118],[scale,scale,scale],0,.12,.23+m.energy*.08));
@@ -1318,6 +1401,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     poses=poses.filter(m=>m===action&&m.progress<1||m.weight>.003);
     const total=amount(()=>1);
     if(total>1)for(const m of poses)m.weight/=total;
+    roomBlend+=(Number(bedroom)-roomBlend)*(1-Math.exp(-delta*3));
     soil+=(soilGoal-soil)*(1-Math.exp(-delta*3.5));
     size+=(sizeGoal-size)*(1-Math.exp(-delta*.56));
     yaw+=(yawGoal-yaw)*(reduced?1:1-Math.exp(-delta*10));
@@ -1332,16 +1416,25 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     const lean=reduced?0:amount(m=>m.kind==="dance"?m.energy*.14:m.kind==="pet"?.07:m.kind==="water"?-.16:0);
     const legOffset=((a.legs??50)-50)*.0028;
     const height=.93+((a.stature??50)-50)*.00155;
-    const feet=transform([lean,.305+bounce,.051],[1,height,1],0,reduced?0:amount(m=>m.kind==="dance"?.22*m.energy:m.kind==="water"?-.20:0),sway+lean*.45);
-    const root=multiply(feet,transform([0,legOffset,0]));
+    const walk=amount(m=>m.kind==="walk"?Math.sin(Math.PI*m.progress):0);
+    const stride=amount(m=>m.kind==="walk"?Math.sin(3*tau*m.progress):0);
+    const rest=amount(m=>["nap","read"].includes(m.kind)?1:0);
+    const seated=easing((rest-.22)/.78);
+    const feet=transform([lean+walk*(bedroom?.79:-.79)+rest*.92,.305+bounce+.067*Math.abs(stride)-seated*(.15+legOffset*height),.051-.64*rest],[1,height,1],0,reduced?0:amount(m=>m.kind==="dance"?.22*m.energy:m.kind==="water"?-.20:0),sway+lean*.45);
+    const root=multiply(feet,transform([0,legOffset,0], [1,1,1],rest*.044));
     footWorld=[feet[12],feet[13],feet[14]];
     const legs=multiply(feet,transform([0,0,0],[1+.43*(size-.27),1,1+.31*(size-.27)]));
     const figure=multiply(root,transform([0,0,0],[1+.43*(size-.27),1,1+.31*(size-.27)]));
     for(const side of [-1,1]){
       const foot=side*(.214+.018*size);
-      ball(legs,[foot,.477+legOffset*.5,.021],[.145,.353+legOffset*.5,.132],skin,0,0,0,0,1);
-      shape(legs,toyBoot,[foot,.150,.070],[.186,.152,.238],"#ba8073",0,side*.10);
-      ball(legs,[foot,.122,.201],[.182,.115,.143],"#ba8073",0,side*.11);
+      const hip=.54+legOffset;
+      const pivot=transform([0,hip+Math.max(0,side*stride)*.127,side*stride*.155],[1,1,1],-seated*1.03);
+      const limb=multiply(legs,multiply(pivot,transform([0,-hip,0])));
+      const sock=a.colors?.socks??["#fff5df","#bad4b4","#ccc1ee",skin][a.socks??0];
+      const shoe=a.colors?.shoes??["#916d5b","#788db2","#c7a17c","#927498"][a.shoes??0];
+      ball(limb,[foot,.477+legOffset*.5,.021],[.145,.353+legOffset*.5,.132],sock);
+      shape(limb,toyBoot,[foot,.150,.070],[.186,.152,.238],shoe,0,side*.10);
+      ball(limb,[foot,.122,.201],[.182,.115,.143],shoe,0,side*.11);
     }
     shape(figure,hem,[0,0,0],[1,1,.74],trim);
     shape(figure,coat,[0,0,0],[1,1,.74],fabric);
@@ -1382,7 +1475,17 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     gl.uniform3fv(uniform.Eye,camera);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     shadeRoom(time);
+    bubbleHits.length=0;
     character(time,delta);
+    for(let i=pops.length-1;i>=0;i--){
+      const pop=pops[i], f=(time-pop.at)/.36;
+      if(f>=1){pops.splice(i,1);continue;}
+      for(let j=0;j<7;j++){
+        const angle=tau*j/7, spread=.11+f*.31;
+        const r=.044*(1-f);
+        ball(identity,[pop.point[0]+Math.cos(angle)*spread,pop.point[1]+Math.sin(angle)*spread,pop.point[2]],[r,r,r],"#fff5cd",0,0,0,.81);
+      }
+    }
     frameRequest=requestAnimationFrame(frame);
   }
 
@@ -1413,6 +1516,7 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     play(kind,duration,food){
       release();
       action={kind,duration,food,start:performance.now()/1000,progress:0,weight:0,energy:0,phase:0};
+      if(kind==="bubbles")action.bursts=new Set();
       poses.push(action);
     },
     stop:release,
@@ -1422,6 +1526,20 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
     rotate(delta){yawGoal=scene==="play"?clamp(yawGoal+delta,-.60,.60):yawGoal+delta;},
     center(){yawGoal=scene==="play"?0:Math.round(yaw/tau)*tau;},
     highlight(id){sparkle=id;},
+    room(value){bedroom=value;},
+    onFurniture(x,y){
+      if(!viewProjection||this.touchesBody(x,y))return false;
+      const [cx,cy]=project([1.31,1.07,-.91]);
+      return ((x-cx)*canvas.width/canvas.height/.31)**2+((y-cy)/.19)**2<1;
+    },
+    pop(x,y){
+      if(action?.kind!=="bubbles")return false;
+      const hit=bubbleHits.find(b=>!action.bursts.has(b.serial)&&Math.hypot((x-b.cx)*canvas.width/canvas.height,y-b.cy)<b.radius);
+      if(!hit)return false;
+      action.bursts.add(hit.serial);
+      pops.push({point:hit.point,at:performance.now()/1000});
+      return true;
+    },
     setEvening(value){evening=value;},
     bounceBear(){bearStart=performance.now()/1000;},
     spotAt(x,y){
@@ -1455,7 +1573,10 @@ window.CottageWorld = function CottageWorld(canvas, getAppearance, report) {
 const groups = [
   { key:"face", label:"脸型", values:["圆脸","鹅蛋脸","软方脸"] },
   { key:"eyes", label:"眼型", values:["圆点","笑眼","椭圆"] },
-  { key:"hair", label:"发型", values:["软短发","双辫","丸子头"] },
+  { key:"hair", label:"发型", values:["软短发","双辫","丸子头","双丸子","披肩发","双马尾"] },
+  { key:"fringe", label:"刘海", values:["空气刘海","齐刘海","偏分"] },
+  { key:"socks", label:"袜子", values:["奶油白","鼠尾草","薰衣草","随肤色"], colors:["#fff5df","#bad4b4","#ccc1ee","#ffd4ce"] },
+  { key:"shoes", label:"鞋子", values:["可可","蓝莓","奶茶","葡萄"], colors:["#916d5b","#788db2","#c7a17c","#927498"] },
   { key:"skin", label:"肤色", values:["浅桃","暖杏","小麦","棕褐"], colors:["#ffd4ce","#efbaa5","#d99574","#ad725e"] },
   { key:"hairColor", label:"发色", values:["可可莓","雾紫","樱花粉","焦糖"], colors:["#b96d7e","#746288","#cd7898","#ba856e"] },
   { key:"outfit", label:"衣服", values:["莓果粉","鼠尾草绿","雾紫","杏橘"], colors:["#cb8c9e","#a7bd94","#aba5cc","#d4a686"] },
@@ -1485,7 +1606,7 @@ function readSave(){
   const current=readLocal(storageKey);
   const source=current??readLocal(oldStorageKey);
   const appearance={colors:{}};
-  for(const key of ["hairColor","skin","iris","outfit","hat"]){
+  for(const key of ["hairColor","skin","iris","outfit","hat","socks","shoes"]){
     const value=source?.appearance?.colors?.[key];
     if(typeof value==="string"&&/^#[0-9a-f]{6}$/i.test(value))appearance.colors[key]=value;
   }
@@ -1505,6 +1626,9 @@ function readSave(){
   appearance.pin=(pin==="star"&&best===4)||(["1","2","3"].includes(pin)&&Number(pin)<=current?.garden?.blooms)?pin:"";
   return {
     best,
+    bedroom:current?.bedroom===true,
+    roam:current?.roam!==false,
+    bubbleBest:Number.isSafeInteger(current?.bubbleBest)?current.bubbleBest:0,
     locked:current?.locked===true,
     appearance,
     name:labelText(source?.name),
@@ -1527,6 +1651,8 @@ let screen="create";
 let running=null;
 let pendingNotice=0;
 let nextAuto=Infinity;
+let nextLife=Infinity;
+let lifeStep=0;
 let nextChat=Infinity;
 let tab="food";
 let lastTopic="";
@@ -1606,6 +1732,12 @@ function refreshRun(){
   el("water").disabled=running?.kind==="water";
   const catching=running?.kind==="ball";
   el("catch-panel").hidden=!catching;
+  el("bubble-score").hidden=running?.kind!=="bubbles";
+  if(running?.kind==="bubbles"){
+    el("scene-status").textContent="戳破 "+running.popped+" 个";
+    el("bubble-score").textContent="点空中的泡泡 · 最好成绩 "+save.bubbleBest;
+    el("scene-hint").textContent="点泡泡戳破它";
+  }else if(screen==="play"&&!hunt)el("scene-hint").textContent="点窗户、小熊或花盆";
   el("stop").hidden=!running;
 }
 function editChoices(){
@@ -1674,6 +1806,7 @@ function scene(next){
     canvas.setAttribute("role","button");
     save.entered=true;
     nextAuto=performance.now()+16000;
+    nextLife=performance.now()+23500;
     nextChat=performance.now()+34000;
   }else canvas.removeAttribute("role");
   el("feedback").hidden=true;
@@ -1701,6 +1834,7 @@ function setTab(kind){
 }
 
 function moveItem(kind){
+  if(homeMoves[kind])return homeMoves[kind];
   if(kind==="water")return waterMove;
   if(kind==="talk")return {name:"在聊天",duration:2.25};
   return foods[kind]??exercises[kind]??playthings[kind]??affection[kind];
@@ -1857,8 +1991,10 @@ function start(kind,{automatic=false}={}){
   applyTill(now);
   el("feedback").hidden=true;
   closeAside();
-  if(!automatic)nextChat=now+34000;
-  running={kind,food,duration:item.duration,start:now,credit:0};
+  if(!automatic&&kind!=="walk")nextChat=now+34000;
+  running={kind,food,duration:item.duration,start:now,credit:0,popped:0};
+  nextLife=now+item.duration*1000+19500;
+  if(kind==="bubbles")world?.center?.();
   if(kind==="ball"){
     running.catches=0;
     running.lastCatch=-1;
@@ -1867,7 +2003,7 @@ function start(kind,{automatic=false}={}){
   }
   world?.play(kind,item.duration,food);
   refreshRun();
-  if(automatic)showNotice("我自己动一会儿。",true);
+  if(automatic&&!homeMoves[kind])showNotice("我自己动一会儿。",true);
 }
 function stop(show=true){
   if(!running)return;
@@ -1885,13 +2021,14 @@ function update(){
   if(hunt){updateHunt(now);return;}
   refreshCatch(now);
   if(running && applyTill(now)){
-    const {kind,catches,asked}=running;
+    const {kind,catches,asked,popped}=running;
     running=null;
-    nextAuto=now+21000;
+    nextAuto=now+(homeMoves[kind]?14500:21000);
     refreshRun();
     persist();
     if(asked||!el("aside").hidden)return;
-    if(kind==="ball"&&catches>0)showNotice("接到了 "+catches+" 次。刚才那球接得真稳。",true);
+    if(kind==="bubbles")showNotice(popped?"啪！你戳破了 "+popped+" 个泡泡。":"下次我吹慢点，你来戳！");
+    else if(kind==="ball"&&catches>0)showNotice("接到了 "+catches+" 次。刚才那球接得真稳。",true);
     else if(kind==="water"&&save.garden.step===4)offerAside("bloom");
     else if(asides[kind]&&kind!==lastAside)offerAside(kind);
     else if(kind!=="talk"){
@@ -1899,8 +2036,12 @@ function update(){
       showNotice(moveItem(kind).reply);
     }
   }
-  if(!el("aside").hidden||addressDialog.open||tab==="chat")return;
+  if(!el("aside").hidden||addressDialog.open||tab==="chat"||running)return;
   if(!running&&now>=nextChat) initiateChat();
+  if(!running&&save.roam&&now>=nextLife&&(!save.auto||now<nextAuto)){
+    if(lifeStep++%2===0)start(save.bedroom?"nap":"read",{automatic:true});
+    else changeRoom(!save.bedroom);
+  }
   if(!running&&save.auto&&now>=nextAuto){
     const kind=["stretch","dance","rope"][autoStep++%3];
     start(kind,{automatic:true});
@@ -2057,10 +2198,42 @@ el("auto").checked=save.auto;
 el("auto").addEventListener("change",ev=>{
   save.auto=ev.target.checked;
   nextAuto=performance.now()+11000;
+  nextLife=performance.now()+24000;
   persist();
 });
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&running)stop(false);if(!document.hidden&&hunt)demonstrate(performance.now());});
 
+const homeMoves={
+  walk:{name:"走动中",duration:2.6,reply:"到啦。"},
+  read:{name:"翻书",duration:10,reply:"这页的小猫跟我刚才画的好像。"},
+  nap:{name:"打盹",duration:13,reply:"唔……我刚刚是不是睡着了一小会儿？"}
+};
+function refreshHome(){
+  stage.dataset.room=save.bedroom?"bedroom":"living";
+  el("living").setAttribute("aria-pressed",String(!save.bedroom));
+  el("bedroom").setAttribute("aria-pressed",String(save.bedroom));
+  el("furniture").textContent=save.bedroom?"打个盹":"翻翻书";
+  world?.room?.(save.bedroom);
+}
+function changeRoom(bedroom){
+  if(save.bedroom===bedroom)return;
+  if(running?.kind==="walk")stop(false);
+  save.bedroom=bedroom;
+  refreshHome();
+  start("walk");
+  persist();
+}
+el("living").addEventListener("click",()=>changeRoom(false));
+el("bedroom").addEventListener("click",()=>changeRoom(true));
+el("furniture").addEventListener("click",()=>start(save.bedroom?"nap":"read"));
+el("roam").checked=save.roam;
+el("roam").addEventListener("change",ev=>{
+  save.roam=ev.target.checked;
+  nextLife=performance.now()+16000;
+  if(!save.roam&&homeMoves[running?.kind])stop(false);
+  persist();
+});
+refreshHome();
 function updateSky(){
   stage.dataset.evening=String(save.evening);
   world?.setEvening?.(save.evening);
@@ -2089,6 +2262,15 @@ for(const id of ["window","bear","pot"]){
 canvas.addEventListener("pointerdown",ev=>{
   if(!world||ev.button!==0||!ev.isPrimary)return;
   const pt=pointOnCanvas(ev.clientX,ev.clientY);
+  if(running?.kind==="bubbles"){
+    if(world.pop(...pt)){
+      running.popped++;
+      save.bubbleBest=Math.max(save.bubbleBest,running.popped);
+      refreshRun();
+      persist();
+    }
+    return;
+  }
   const stroke=screen==="play"&&world.touchesHead(...pt);
   cameraGesture={id:ev.pointerId,x:ev.clientX,firstX:ev.clientX,firstY:ev.clientY,stroke,moved:false};
   canvas.setPointerCapture(ev.pointerId);
@@ -2116,9 +2298,11 @@ canvas.addEventListener("pointerup",ev=>{
   if(!cameraGesture||cameraGesture.id!==ev.pointerId)return;
   if(!cameraGesture.moved&&screen==="play"){
     const point=pointOnCanvas(ev.clientX,ev.clientY);
-    if(hunt)pickSpot(world.spotAt(...point));
+    const spot=world.spotAt(...point);
+    if(hunt)pickSpot(spot);
     else if(world.touchesBody(...point))start("wave");
-    else interactWith(world.spotAt(...point));
+    else if(spot)interactWith(spot);
+    else if(world.onFurniture(...point))start(save.bedroom?"nap":"read");
   }
   cameraGesture=null;
   canvas.classList.remove("dragging");
